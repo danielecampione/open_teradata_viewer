@@ -49,17 +49,18 @@
       Files that are not recognized (e.g. .txt) are not highlighted.
       The "View as (highlighting file type)" menu shows the style chosen
       and the source tree is shown for Java, JavaScript and XML files.
-    - The twenty-two interface strings added with the tabs, the command line,
-      the file encoding and the line ending (the tab commands of the File
-      menu, the tab labels, tooltips and confirmation, the question asked when
-      the file of a tab has been modified, the message about a file that does
-      not exist, the commands "Save file as...", "Export as HTML with syntax
-      highlighting..." and "Default encoding of new files...", the encoding
-      labels and window title, the messages about a file that cannot be read
-      or a text that cannot be saved in the chosen encoding, and the title of
-      the "EOL Conversion" submenu of the Edit menu) are now translated into
-      the 20 languages that did not have them. The "Save file" command no
-      longer ends with an ellipsis in those languages either.
+    - The twenty-three interface strings added with the tabs, the command
+      line, the file encoding and the line ending (the tab commands of the
+      File menu, the tab labels, tooltips and confirmation, the question asked
+      when the file of a tab has been modified, the message about a file that
+      does not exist, the commands "Save file as...", "Export as HTML with
+      syntax highlighting..." and "Default encoding of new files...", the
+      encoding labels and window title, the messages about a file that cannot
+      be read or a text that cannot be saved in the chosen encoding, the title
+      of the "EOL Conversion" submenu of the Edit menu and the line ending
+      label shown in the tooltip of a tab) are now translated into the 20
+      languages that did not have them. The "Save file" command no longer ends
+      with an ellipsis in those languages either.
     - When the application writes a file that is open in a tab, whether by
       saving the text of another tab, by saving only a selection, by an export
       (text, XML, PDF, Excel and LOB) or by saving a diagram of the Graphic
@@ -179,6 +180,12 @@
       with Gradle or with Java 18 and later: the euro sign, the curly quotes
       and the dashes of such a file are no longer shown as control characters.
       On the other systems nothing changes.
+    - The tool tip of a tab now also tells the encoding of its document
+      ("UTF-8 with BOM" when it has a BOM) and its line ending (Windows
+      (CR LF), Unix (LF) or Macintosh (CR)), below the path of the file. It
+      is shown for a tab that has no file too, and it is kept up to date when
+      a file is opened or loaded again, when the line ending is converted
+      and when the encoding changes.
     - Files can now be given on the command line: each one is opened in a tab
       of the editor, the first one being shown, and a file that does not
       exist is reported in the console without stopping the others. The -h
@@ -197,12 +204,8 @@
       usable screen height instead of showing only 10 rows at a time.
     - Fixed a possible NullPointerException in the label that shows the
       position of the caret.
-    - The tool tip of a tab now also tells the encoding of its document
-      ("UTF-8 with BOM" when it has a BOM) and its line ending (Windows
-      (CR LF), Unix (LF) or Macintosh (CR)), below the path of the file. It
-      is shown for a tab that has no file too, and it is kept up to date when
-      a file is opened or loaded again, when the line ending is converted
-      and when the encoding changes.
+    - Fixed the German title of the "Add to favorites" dialog, in which the
+      word "Favoriten" started with a lowercase letter.
 
 0.39c (11/10/2026)
     - Added Slovak (sk) language support to the UI internationalization.
