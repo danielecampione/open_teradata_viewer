@@ -492,6 +492,19 @@ public class FileIO {
     }
 
     /**
+     * @param choice An encoding, and the BOM if it is UTF-8.
+     * @return The text that tells the user what the choice is, in the language
+     *         of the user: the name of the encoding, or "UTF-8 with BOM" for
+     *         the choice that has a BOM. It is the text of the items of the
+     *         list of {@link #createEncodingCombo(EncodingChoice)}.
+     */
+    public static String getEncodingLabel(EncodingChoice choice) {
+        return EncodingChoice.UTF_8_WITH_BOM.equals(choice)
+                ? LanguageManager.getInstance().getString("dialog.encoding.utf8_with_bom")
+                : choice.getEncoding();
+    }
+
+    /**
      * @param selected The encoding (and BOM) that is selected, which is added
      *        to the list if it is not one of the encodings that can be used.
      * @return The list of the encodings that can be used to write a text, see
@@ -507,9 +520,7 @@ public class FileIO {
         List<EncodingItem> items = new ArrayList<>();
         EncodingItem selectedItem = null;
         for (EncodingChoice choice : choices) {
-            EncodingItem item = new EncodingItem(choice, EncodingChoice.UTF_8_WITH_BOM.equals(choice)
-                    ? LanguageManager.getInstance().getString("dialog.encoding.utf8_with_bom")
-                    : choice.getEncoding());
+            EncodingItem item = new EncodingItem(choice, getEncodingLabel(choice));
             items.add(item);
             if (choice.equals(selected)) {
                 selectedItem = item;

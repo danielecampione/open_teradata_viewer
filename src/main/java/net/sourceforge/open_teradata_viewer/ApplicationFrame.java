@@ -116,10 +116,12 @@ import net.sourceforge.open_teradata_viewer.actions.ToggleSpellCheckingAction;
 import net.sourceforge.open_teradata_viewer.editor.DocumentTabs;
 import net.sourceforge.open_teradata_viewer.editor.EditorDocument;
 import net.sourceforge.open_teradata_viewer.editor.EditorSettings;
+import net.sourceforge.open_teradata_viewer.editor.EncodingChoice;
 import net.sourceforge.open_teradata_viewer.editor.FileSnapshot;
 import net.sourceforge.open_teradata_viewer.editor.FileSyntaxStyle;
 import net.sourceforge.open_teradata_viewer.editor.LineEnding;
 import net.sourceforge.open_teradata_viewer.editor.SearchMarks;
+import net.sourceforge.open_teradata_viewer.editor.TabToolTip;
 import net.sourceforge.open_teradata_viewer.editor.TextFileCodec;
 import net.sourceforge.open_teradata_viewer.editor.OTVSyntaxTextArea;
 import net.sourceforge.open_teradata_viewer.editor.autocomplete.SQLCellRenderer;
@@ -1066,9 +1068,10 @@ public class ApplicationFrame extends JFrame implements SyntaxConstants, SearchL
     }
 
     /**
-     * Updates the title of the tab of every document, for instance after a file
-     * has been opened in one of them. Must be called from the Swing event
-     * thread.
+     * Updates the title and the tool tip of the tab of every document, for
+     * instance after a file has been opened in one of them, or after the
+     * encoding or the line ending of one of them has changed. Must be called
+     * from the Swing event thread.
      */
     public void refreshTabTitles() {
         if (documentTabs != null) {
@@ -1502,6 +1505,11 @@ public class ApplicationFrame extends JFrame implements SyntaxConstants, SearchL
             }
             try {
                 FileIO.reloadFile(document);
+                // The file may be in another encoding or have another line
+                // ending, and the tool tip of the tab tells them. The title
+                // does not change if the tab was not modified, so it is not
+                // refreshed by itself
+                refreshTabTitles();
                 return true;
             } catch (Exception e) {
                 ExceptionDialog.showException(e);
@@ -1521,8 +1529,14 @@ public class ApplicationFrame extends JFrame implements SyntaxConstants, SearchL
 
         @Override
         public String getToolTip(EditorDocument document) {
-            File file = document.getState().getOpenedFile();
-            return file == null ? null : file.getPath();
+            DocumentState state = document.getState();
+            LanguageManager languageManager = LanguageManager.getInstance();
+            // The encoding has the name that the list of the encodings gives
+            // it, so that the user reads the same thing in both
+            String encoding = FileIO.getEncodingLabel(EncodingChoice.of(state.getEncoding(), state.hasBom()));
+            return TabToolTip.build(state.getOpenedFile(),
+                    languageManager.getString("dialog.encoding") + " " + encoding,
+                    languageManager.getString("tab.line_ending") + " " + state.getLineEnding().getDisplayName());
         }
 
         @Override

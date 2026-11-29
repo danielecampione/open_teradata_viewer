@@ -35,18 +35,20 @@ package net.sourceforge.open_teradata_viewer.editor;
 public enum LineEnding {
 
     /** A carriage return followed by a line feed. */
-    WINDOWS("\r\n"),
+    WINDOWS("\r\n", "Windows (CR LF)"),
 
     /** A line feed. */
-    UNIX("\n"),
+    UNIX("\n", "Unix (LF)"),
 
     /** A carriage return. */
-    MAC("\r");
+    MAC("\r", "Macintosh (CR)");
 
     private final String sequence;
+    private final String displayName;
 
-    private LineEnding(String sequence) {
+    private LineEnding(String sequence, String displayName) {
         this.sequence = sequence;
+        this.displayName = displayName;
     }
 
     /**
@@ -55,6 +57,15 @@ public enum LineEnding {
      */
     public String getSequence() {
         return sequence;
+    }
+
+    /**
+     * @return The name that tells the user what the line ending is: the system
+     *         it comes from and the characters it is made of. It is not
+     *         translated, as the names of the encodings are not.
+     */
+    public String getDisplayName() {
+        return displayName;
     }
 
     /**

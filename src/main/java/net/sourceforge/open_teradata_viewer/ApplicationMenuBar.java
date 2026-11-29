@@ -240,9 +240,9 @@ public class ApplicationMenuBar extends JMenuBar
         subMenu = createMenu("menu.eol_conversion");
         menu.add(subMenu);
         lineEndingGroup = new ButtonGroup();
-        addLineEndingItem("Windows (CR LF)", LineEnding.WINDOWS, subMenu);
-        addLineEndingItem("Unix (LF)", LineEnding.UNIX, subMenu);
-        addLineEndingItem("Macintosh (CR)", LineEnding.MAC, subMenu);
+        addLineEndingItem(LineEnding.WINDOWS, subMenu);
+        addLineEndingItem(LineEnding.UNIX, subMenu);
+        addLineEndingItem(LineEnding.MAC, subMenu);
         // The line ending is a property of each document, and it also changes
         // when a file is opened or loaded again: the item that shows it is
         // selected whenever the menu is about to be shown
@@ -597,8 +597,9 @@ public class ApplicationMenuBar extends JMenuBar
         }
     }
 
-    private void addLineEndingItem(String name, LineEnding lineEnding, JMenu menu) {
-        JRadioButtonMenuItem item = new JRadioButtonMenuItem(new ChangeLineEndingAction(name, lineEnding));
+    private void addLineEndingItem(LineEnding lineEnding, JMenu menu) {
+        JRadioButtonMenuItem item = new JRadioButtonMenuItem(
+                new ChangeLineEndingAction(lineEnding.getDisplayName(), lineEnding));
         lineEndingGroup.add(item);
         menu.add(item);
         lineEndingItems.put(lineEnding, item);

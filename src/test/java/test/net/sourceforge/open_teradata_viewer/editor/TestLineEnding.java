@@ -46,6 +46,13 @@ public class TestLineEnding {
     }
 
     @Test
+    public void theDisplayNamesTellTheSystemAndTheCharacters() {
+        assertEquals("Windows (CR LF)", LineEnding.WINDOWS.getDisplayName());
+        assertEquals("Unix (LF)", LineEnding.UNIX.getDisplayName());
+        assertEquals("Macintosh (CR)", LineEnding.MAC.getDisplayName());
+    }
+
+    @Test
     public void detectTellsTheLineEndingOfTheFirstLine() {
         assertEquals(LineEnding.WINDOWS, LineEnding.detect("select 1\r\nfrom dual\r\n"));
         assertEquals(LineEnding.UNIX, LineEnding.detect("select 1\nfrom dual\n"));

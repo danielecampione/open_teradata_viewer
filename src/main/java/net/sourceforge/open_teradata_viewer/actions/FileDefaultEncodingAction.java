@@ -80,7 +80,12 @@ public class FileDefaultEncodingAction extends CustomAction {
         }
         // Nothing changes if the choice cannot be kept
         DefaultEncoding.save(chosen[0]);
-        SwingUtilities.invokeAndWait(
-                () -> ApplicationFrame.getInstance().forEachDocument(EditorDocument::adoptDefaultEncoding));
+        SwingUtilities.invokeAndWait(() -> {
+            ApplicationFrame applicationFrame = ApplicationFrame.getInstance();
+            applicationFrame.forEachDocument(EditorDocument::adoptDefaultEncoding);
+            // The encoding is told by the tool tip of the tab, which is not
+            // refreshed by itself: nothing else changes in the tab
+            applicationFrame.refreshTabTitles();
+        });
     }
 }

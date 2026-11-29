@@ -6,7 +6,7 @@
 </HEAD>
 <BODY bgcolor="#FFFFFF">
 <PRE>
-0.4a (28/11/2026)
+0.4a (29/11/2026)
     - Added Hungarian (hu) language support to the UI internationalization.
     - The editor now has tabs. Each one holds a document: a dedicated class
       groups its text area, scroll pane, source tree and auto-completion, and
@@ -197,6 +197,12 @@
       usable screen height instead of showing only 10 rows at a time.
     - Fixed a possible NullPointerException in the label that shows the
       position of the caret.
+    - The tool tip of a tab now also tells the encoding of its document
+      ("UTF-8 with BOM" when it has a BOM) and its line ending (Windows
+      (CR LF), Unix (LF) or Macintosh (CR)), below the path of the file. It
+      is shown for a tab that has no file too, and it is kept up to date when
+      a file is opened or loaded again, when the line ending is converted
+      and when the encoding changes.
 
 0.39c (11/10/2026)
     - Added Slovak (sk) language support to the UI internationalization.

@@ -52,8 +52,11 @@ public class ChangeLineEndingAction extends AbstractAction {
     @Override
     public void actionPerformed(ActionEvent e) {
         EditorDocument document = ApplicationFrame.getInstance().getCurrentDocument();
-        if (document != null) {
-            document.convertLineEnding(lineEnding);
+        if (document != null && document.convertLineEnding(lineEnding)) {
+            // The line ending is told by the tool tip of the tab, which is not
+            // refreshed by itself: the title changes only if the document has
+            // become modified
+            ApplicationFrame.getInstance().refreshTabTitles();
         }
     }
 }
