@@ -150,13 +150,51 @@ public class TestDefaultEncoding {
         DefaultEncoding.set(EncodingChoice.UTF_8);
         assertFalse(DefaultEncoding.hasBom());
 
-        // The BOM is a choice only for UTF-8: it is gone with another encoding
+        // The BOM is a choice only for UTF-8 and UTF-16LE: it is gone with
+        // another encoding
         DefaultEncoding.set(EncodingChoice.UTF_8_WITH_BOM);
         DefaultEncoding.set(EncodingChoice.of("windows-1252", true));
         assertEquals("windows-1252", DefaultEncoding.get());
         assertFalse(DefaultEncoding.hasBom());
         DefaultEncoding.set(EncodingChoice.UTF_8);
         assertFalse(DefaultEncoding.hasBom());
+    }
+
+    @Test
+    public void theBomOfUtf16LeIsKeptLikeTheOneOfUtf8() throws Exception {
+        DefaultEncoding.set(EncodingChoice.UTF_16LE_WITHOUT_BOM);
+        assertEquals("UTF-16LE", DefaultEncoding.get());
+        assertFalse(DefaultEncoding.hasBom());
+        assertSame(EncodingChoice.UTF_16LE_WITHOUT_BOM, DefaultEncoding.getChoice());
+        DocumentState without = new DocumentState();
+        assertEquals("UTF-16LE", without.getEncoding());
+        assertFalse(without.hasBom());
+
+        DefaultEncoding.set(EncodingChoice.UTF_16LE_WITH_BOM);
+        assertTrue(DefaultEncoding.hasBom());
+        DocumentState with = new DocumentState();
+        assertEquals("UTF-16LE", with.getEncoding());
+        assertTrue(with.hasBom());
+        assertFalse(without.hasBom());
+
+        // What a following run of the application finds
+        DefaultEncoding.save(EncodingChoice.UTF_16LE_WITHOUT_BOM);
+        String text = configText();
+        assertTrue(text.contains("default_encoding=\"UTF-16LE\""), text);
+        assertTrue(text.contains("default_encoding_bom=\"false\""), text);
+        DefaultEncoding.set(EncodingChoice.UTF_8);
+        DefaultEncoding.load();
+        assertSame(EncodingChoice.UTF_16LE_WITHOUT_BOM, DefaultEncoding.getChoice());
+
+        DefaultEncoding.save(EncodingChoice.UTF_16LE_WITH_BOM);
+        assertTrue(configText().contains("default_encoding_bom=\"true\""), configText());
+        DefaultEncoding.set(EncodingChoice.UTF_8);
+        DefaultEncoding.load();
+        assertSame(EncodingChoice.UTF_16LE_WITH_BOM, DefaultEncoding.getChoice());
+        // Both can be used to write a text, so they are left as they are
+        assertSame(EncodingChoice.UTF_16LE_WITHOUT_BOM,
+                DefaultEncoding.normalizeChoice(EncodingChoice.UTF_16LE_WITHOUT_BOM));
+        assertSame(EncodingChoice.UTF_16LE_WITH_BOM, DefaultEncoding.normalizeChoice(EncodingChoice.UTF_16LE_WITH_BOM));
     }
 
     @Test
@@ -224,7 +262,7 @@ public class TestDefaultEncoding {
 
     @Test
     public void loadIgnoresWhatCannotBeUsed() throws IOException {
-        // The BOM does not count for another encoding than UTF-8
+        // The BOM does not count for another encoding than UTF-8 and UTF-16LE
         writeConfig("default_encoding=\"windows-1252\" default_encoding_bom=\"true\"");
         DefaultEncoding.load();
         assertEquals("windows-1252", DefaultEncoding.get());

@@ -6,7 +6,7 @@
 </HEAD>
 <BODY bgcolor="#FFFFFF">
 <PRE>
-0.4a (29/11/2026)
+0.4a (30/11/2026)
     - Added Hungarian (hu) language support to the UI internationalization.
     - The editor now has tabs. Each one holds a document: a dedicated class
       groups its text area, scroll pane, source tree and auto-completion, and
@@ -186,6 +186,13 @@
       is shown for a tab that has no file too, and it is kept up to date when
       a file is opened or loaded again, when the line ending is converted
       and when the encoding changes.
+    - UTF-16LE is now a choice with and without a byte order mark (BOM), as
+      UTF-8 is: "UTF-16LE without BOM" is in the Encoding list of "Save file
+      as..." and in "Default encoding of new files...", right after
+      "UTF-16LE", which has the BOM, and it is what the tool tip of a tab
+      tells for such a file. A file in UTF-16LE that has no BOM, for instance
+      one opened with UTF-16LE chosen in the Encoding list of the Open dialog,
+      is now saved without one instead of getting one.
     - Files can now be given on the command line: each one is opened in a tab
       of the editor, the first one being shown, and a file that does not
       exist is reported in the console without stopping the others. The -h

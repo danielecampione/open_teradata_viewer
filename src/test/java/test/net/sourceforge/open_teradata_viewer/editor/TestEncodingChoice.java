@@ -54,6 +54,19 @@ public class TestEncodingChoice {
     }
 
     @Test
+    public void utf16LeWithAndWithoutBomAreTwoChoices() {
+        assertEquals("UTF-16LE", EncodingChoice.UTF_16LE_WITH_BOM.getEncoding());
+        assertEquals("UTF-16LE", EncodingChoice.UTF_16LE_WITHOUT_BOM.getEncoding());
+        assertTrue(EncodingChoice.UTF_16LE_WITH_BOM.hasBom());
+        assertFalse(EncodingChoice.UTF_16LE_WITHOUT_BOM.hasBom());
+        assertNotEquals(EncodingChoice.UTF_16LE_WITH_BOM, EncodingChoice.UTF_16LE_WITHOUT_BOM);
+        assertNotEquals(EncodingChoice.UTF_16LE_WITH_BOM.hashCode(), EncodingChoice.UTF_16LE_WITHOUT_BOM.hashCode());
+        // They are not the choices of UTF-8
+        assertNotEquals(EncodingChoice.UTF_8, EncodingChoice.UTF_16LE_WITHOUT_BOM);
+        assertNotEquals(EncodingChoice.UTF_8_WITH_BOM, EncodingChoice.UTF_16LE_WITH_BOM);
+    }
+
+    @Test
     public void ofGivesTheNameOfTheEncodingAndKeepsTheBomOfUtf8() {
         assertSame(EncodingChoice.UTF_8, EncodingChoice.of("UTF-8", false));
         assertSame(EncodingChoice.UTF_8_WITH_BOM, EncodingChoice.of("UTF-8", true));
@@ -64,9 +77,17 @@ public class TestEncodingChoice {
     }
 
     @Test
+    public void ofKeepsTheBomOfUtf16Le() {
+        assertSame(EncodingChoice.UTF_16LE_WITH_BOM, EncodingChoice.of("UTF-16LE", true));
+        assertSame(EncodingChoice.UTF_16LE_WITHOUT_BOM, EncodingChoice.of("UTF-16LE", false));
+        assertSame(EncodingChoice.UTF_16LE_WITH_BOM, EncodingChoice.of("utf-16le", true));
+        assertSame(EncodingChoice.UTF_16LE_WITHOUT_BOM, EncodingChoice.of("UnicodeLittleUnmarked", false));
+    }
+
+    @Test
     public void theBomIsNotAChoiceForTheOtherEncodings() {
         for (String name : TextFileCodec.getEncodings()) {
-            if (name.equals("UTF-8")) {
+            if (name.equals("UTF-8") || name.equals("UTF-16LE")) {
                 continue;
             }
             EncodingChoice choice = EncodingChoice.of(name, true);
@@ -87,8 +108,11 @@ public class TestEncodingChoice {
     public void whetherABomIsWrittenFollowsTheRulesOfTheCodec() {
         assertFalse(EncodingChoice.UTF_8.writesBom());
         assertTrue(EncodingChoice.UTF_8_WITH_BOM.writesBom());
+        // UTF-16LE has the BOM, or has not, as it is chosen
+        assertTrue(EncodingChoice.UTF_16LE_WITH_BOM.writesBom());
+        assertFalse(EncodingChoice.UTF_16LE_WITHOUT_BOM.writesBom());
         // The BOM of these cannot be left out
-        for (String name : new String[] { "UTF-16LE", "UTF-16BE", "UTF-32LE", "UTF-32BE", "UTF-32" }) {
+        for (String name : new String[] { "UTF-16BE", "UTF-32LE", "UTF-32BE", "UTF-32" }) {
             assertTrue(EncodingChoice.of(name, false).writesBom(), name);
             assertTrue(EncodingChoice.of(name, true).writesBom(), name);
         }
@@ -109,29 +133,44 @@ public class TestEncodingChoice {
         assertEquals((byte) 0xEF, with[0]);
         assertEquals((byte) 0xBB, with[1]);
         assertEquals((byte) 0xBF, with[2]);
+
+        byte[] wide = TextFileCodec.encode("a", EncodingChoice.UTF_16LE_WITH_BOM.getEncoding(),
+                EncodingChoice.UTF_16LE_WITH_BOM.writesBom());
+        byte[] narrow = TextFileCodec.encode("a", EncodingChoice.UTF_16LE_WITHOUT_BOM.getEncoding(),
+                EncodingChoice.UTF_16LE_WITHOUT_BOM.writesBom());
+        assertEquals(4, wide.length);
+        assertEquals((byte) 0xFF, wide[0]);
+        assertEquals((byte) 0xFE, wide[1]);
+        assertEquals(2, narrow.length);
+        assertEquals((byte) 'a', narrow[0]);
+        assertEquals(0, narrow[1]);
     }
 
     @Test
-    public void theChoicesAreTheEncodingsAndUtf8WithABom() {
+    public void theChoicesAreTheEncodingsAndTheTwoThatTellTheBom() {
         List<String> encodings = TextFileCodec.getEncodings();
         List<EncodingChoice> choices = EncodingChoice.getChoices();
-        assertEquals(encodings.size() + 1, choices.size());
+        assertEquals(encodings.size() + 2, choices.size());
         Set<EncodingChoice> distinct = new HashSet<>(choices);
         assertEquals(choices.size(), distinct.size());
 
-        // UTF-8 with a BOM comes right after UTF-8 without it
+        // UTF-8 with a BOM comes right after UTF-8 without it, and UTF-16LE
+        // without a BOM right after UTF-16LE, which has it
         int utf8 = choices.indexOf(EncodingChoice.UTF_8);
         assertTrue(utf8 >= 0);
         assertEquals(EncodingChoice.UTF_8_WITH_BOM, choices.get(utf8 + 1));
+        int utf16Le = choices.indexOf(EncodingChoice.UTF_16LE_WITH_BOM);
+        assertTrue(utf16Le >= 0);
+        assertEquals(EncodingChoice.UTF_16LE_WITHOUT_BOM, choices.get(utf16Le + 1));
 
-        // Without that one, they are the encodings, in the same order
+        // Without those two, they are the encodings, in the same order
         int next = 0;
         for (EncodingChoice choice : choices) {
-            if (choice.equals(EncodingChoice.UTF_8_WITH_BOM)) {
+            if (choice.equals(EncodingChoice.UTF_8_WITH_BOM) || choice.equals(EncodingChoice.UTF_16LE_WITHOUT_BOM)) {
                 continue;
             }
             assertEquals(encodings.get(next++), choice.getEncoding());
-            assertFalse(choice.hasBom());
+            assertEquals(choice.equals(EncodingChoice.UTF_16LE_WITH_BOM), choice.hasBom());
         }
         assertEquals(encodings.size(), next);
     }
@@ -140,6 +179,8 @@ public class TestEncodingChoice {
     public void theTextOfAChoiceIsItsEncodingAndTheBom() {
         assertEquals("UTF-8", EncodingChoice.UTF_8.toString());
         assertEquals("UTF-8 with BOM", EncodingChoice.UTF_8_WITH_BOM.toString());
+        assertEquals("UTF-16LE with BOM", EncodingChoice.UTF_16LE_WITH_BOM.toString());
+        assertEquals("UTF-16LE without BOM", EncodingChoice.UTF_16LE_WITHOUT_BOM.toString());
         assertEquals("windows-1252", EncodingChoice.of("windows-1252", false).toString());
     }
 }

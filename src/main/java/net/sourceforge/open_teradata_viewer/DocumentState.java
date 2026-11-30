@@ -173,8 +173,8 @@ public final class DocumentState {
 
     /**
      * @return <code>true</code> if the file the text comes from has a BOM or,
-     *         for a document that has no file yet, if UTF-8 with a BOM is what
-     *         new files are saved in (see {@link DefaultEncoding}).
+     *         for a document that has no file yet, if UTF-8 or UTF-16LE with a
+     *         BOM is what new files are saved in (see {@link DefaultEncoding}).
      */
     public boolean hasBom() {
         return bom;

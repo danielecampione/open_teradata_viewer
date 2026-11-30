@@ -44,6 +44,8 @@ public final class TextFileCodec {
 
     public static final String UTF_8 = "UTF-8";
 
+    public static final String UTF_16LE = "UTF-16LE";
+
     private static final String ISO_8859_1 = "ISO-8859-1";
 
     private static final String WINDOWS_1252 = "windows-1252";
@@ -295,15 +297,17 @@ public final class TextFileCodec {
      *        with a BOM.
      * @return <code>true</code> if {@link #encode(String, String, boolean)}
      *         must be told to write a BOM: the one the file had, if it is
-     *         UTF-8; always, for the other flavors of Unicode that have one,
+     *         UTF-8 or UTF-16LE, whose files are found both with and without
+     *         one, so that a file that is read and written back is the same
+     *         file; always, for the other flavors of Unicode that have one,
      *         as an editor that does not write it makes the file unreadable
      *         to the programs that expect it.
      */
     public static boolean writesBom(String encoding, boolean hadBom) {
         switch (Charset.forName(encoding).name()) {
             case UTF_8:
+            case UTF_16LE:
                 return hadBom;
-            case "UTF-16LE":
             case "UTF-16BE":
             case "UTF-32":
             case "UTF-32LE":
@@ -348,7 +352,7 @@ public final class TextFileCodec {
         switch (name) {
             case UTF_8:
                 return new byte[] { (byte) 0xEF, (byte) 0xBB, (byte) 0xBF };
-            case "UTF-16LE":
+            case UTF_16LE:
                 return new byte[] { (byte) 0xFF, (byte) 0xFE };
             case "UTF-16BE":
                 return new byte[] { (byte) 0xFE, (byte) 0xFF };

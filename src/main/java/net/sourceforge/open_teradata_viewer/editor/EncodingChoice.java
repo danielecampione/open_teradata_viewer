@@ -25,11 +25,12 @@ import java.util.Objects;
 
 /**
  * What the user chooses when a text is saved in a file: an encoding and, for
- * UTF-8, whether the file starts with a byte order mark (BOM). UTF-8 with a BOM
- * and UTF-8 without it are two different choices, as the programs that read the
- * file may need one or the other. The BOM is not a choice for the other
- * encodings: the flavors of UTF-16 and UTF-32 that need one always get it, and
- * the others have none, see {@link TextFileCodec#writesBom(String, boolean)}.
+ * UTF-8 and UTF-16LE, whether the file starts with a byte order mark (BOM).
+ * With a BOM and without it are two different choices, as the programs that
+ * read the file may need one or the other. The BOM is not a choice for the
+ * other encodings: the flavors of UTF-16 and UTF-32 that need one always get
+ * it, and the others have none, see
+ * {@link TextFileCodec#writesBom(String, boolean)}.
  * <p>
  * Objects of this class are immutable.
  *
@@ -44,6 +45,12 @@ public final class EncodingChoice {
     /** UTF-8, with a BOM. */
     public static final EncodingChoice UTF_8_WITH_BOM = new EncodingChoice(TextFileCodec.UTF_8, true);
 
+    /** UTF-16LE, with a BOM: the one that the programs of Windows usually write. */
+    public static final EncodingChoice UTF_16LE_WITH_BOM = new EncodingChoice(TextFileCodec.UTF_16LE, true);
+
+    /** UTF-16LE, without a BOM. */
+    public static final EncodingChoice UTF_16LE_WITHOUT_BOM = new EncodingChoice(TextFileCodec.UTF_16LE, false);
+
     private final String encoding;
     private final boolean bom;
 
@@ -54,8 +61,9 @@ public final class EncodingChoice {
 
     /**
      * @param encoding The name of an encoding, or one of its aliases.
-     * @param bom <code>true</code> to write the BOM of UTF-8. It does not count
-     *        for the other encodings, see the description of this class.
+     * @param bom <code>true</code> to write the BOM of UTF-8 or of UTF-16LE. It
+     *        does not count for the other encodings, see the description of
+     *        this class.
      * @return The choice of that encoding, under the name that
      *         {@link Charset#name()} gives it.
      * @throws java.nio.charset.IllegalCharsetNameException If the name is not
@@ -68,18 +76,28 @@ public final class EncodingChoice {
         if (TextFileCodec.UTF_8.equals(name)) {
             return bom ? UTF_8_WITH_BOM : UTF_8;
         }
+        if (TextFileCodec.UTF_16LE.equals(name)) {
+            return bom ? UTF_16LE_WITH_BOM : UTF_16LE_WITHOUT_BOM;
+        }
         return new EncodingChoice(name, false);
     }
 
     /**
      * @return The choices that can be offered to the user, as many as the
      *         encodings that can be used to write a text (see
-     *         {@link TextFileCodec#getEncodings()}) and one more: UTF-8 with a
-     *         BOM, which comes right after UTF-8 without it.
+     *         {@link TextFileCodec#getEncodings()}) and two more: UTF-8 with a
+     *         BOM, which comes right after UTF-8 without it, and UTF-16LE
+     *         without a BOM, which comes right after UTF-16LE, the one with
+     *         it.
      */
     public static List<EncodingChoice> getChoices() {
         List<EncodingChoice> choices = new ArrayList<>();
         for (String name : TextFileCodec.getEncodings()) {
+            if (TextFileCodec.UTF_16LE.equals(name)) {
+                choices.add(UTF_16LE_WITH_BOM);
+                choices.add(UTF_16LE_WITHOUT_BOM);
+                continue;
+            }
             choices.add(of(name, false));
             if (TextFileCodec.UTF_8.equals(name)) {
                 choices.add(UTF_8_WITH_BOM);
@@ -94,7 +112,7 @@ public final class EncodingChoice {
     }
 
     /**
-     * @return <code>true</code> for UTF-8 with a BOM. It is always
+     * @return <code>true</code> for UTF-8 and UTF-16LE with a BOM. It is always
      *         <code>false</code> for the other encodings, also for the ones
      *         whose files have a BOM, see {@link #writesBom()}.
      */
@@ -128,9 +146,16 @@ public final class EncodingChoice {
         return Objects.hash(encoding, bom);
     }
 
-    /** @return The name of the encoding, followed by " with BOM" if it is the choice with a BOM. */
+    /**
+     * @return The name of the encoding, followed by " with BOM" if it is the
+     *         choice with a BOM, or by " without BOM" if the BOM is a choice
+     *         for the encoding and this is the one without it.
+     */
     @Override
     public String toString() {
-        return bom ? encoding + " with BOM" : encoding;
+        if (bom) {
+            return encoding + " with BOM";
+        }
+        return TextFileCodec.UTF_16LE.equals(encoding) ? encoding + " without BOM" : encoding;
     }
 }

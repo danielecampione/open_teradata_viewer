@@ -36,7 +36,8 @@ import net.sourceforge.open_teradata_viewer.i18n.LanguageManager;
 
 /**
  * Lets the user choose the encoding that new files are saved in, and whether
- * they start with a BOM (UTF-8 with a BOM is a choice of its own), see
+ * they start with a BOM (UTF-8 with a BOM and UTF-16LE without a BOM are
+ * choices of their own), see
  * {@link DefaultEncoding}. The tabs that are still empty and have no file take
  * it at once; the other tabs and the files that are opened keep their own.
  *

@@ -32,6 +32,7 @@ import java.util.Random;
 
 import org.junit.jupiter.api.Test;
 
+import net.sourceforge.open_teradata_viewer.editor.LineEnding;
 import net.sourceforge.open_teradata_viewer.editor.TextFileCodec;
 import net.sourceforge.open_teradata_viewer.editor.TextFileCodec.Decoded;
 
@@ -180,13 +181,77 @@ public class TestTextFileCodec {
 
     @Test
     public void bomRules() {
-        assertTrue(TextFileCodec.writesBom("UTF-8", true));
-        assertFalse(TextFileCodec.writesBom("UTF-8", false));
-        for (String name : new String[] { "UTF-16LE", "UTF-16BE", "UTF-32", "UTF-32LE", "UTF-32BE" }) {
+        // The BOM that the file had is the one that is written, for these
+        for (String name : new String[] { "UTF-8", "UTF-16LE" }) {
+            assertTrue(TextFileCodec.writesBom(name, true), name);
+            assertFalse(TextFileCodec.writesBom(name, false), name);
+        }
+        // The BOM of these cannot be left out
+        for (String name : new String[] { "UTF-16BE", "UTF-32", "UTF-32LE", "UTF-32BE" }) {
             assertTrue(TextFileCodec.writesBom(name, false), name);
+            assertTrue(TextFileCodec.writesBom(name, true), name);
         }
         assertFalse(TextFileCodec.writesBom("UTF-16", false));
         assertFalse(TextFileCodec.writesBom("windows-1252", true));
+    }
+
+    @Test
+    public void aUtf16LeFileWithoutABomIsWrittenBackWithoutOne() throws Exception {
+        byte[] original = bytes('a', 0, 0xAC, 0x20, '\r', 0, '\n', 0);
+        Decoded decoded = TextFileCodec.decode(original, "UTF-16LE");
+        assertEquals("UTF-16LE", decoded.getEncoding());
+        assertFalse(decoded.hasBom());
+        assertEquals("a\u20ac\r\n", decoded.getText());
+        assertArrayEquals(original, TextFileCodec.encode(decoded.getText(), decoded.getEncoding(),
+                TextFileCodec.writesBom(decoded.getEncoding(), decoded.hasBom())));
+
+        // And the one that has a BOM keeps it
+        byte[] withBom = bytes(0xFF, 0xFE, 'a', 0, 0xAC, 0x20);
+        Decoded decodedWithBom = TextFileCodec.decode(withBom, "UTF-16LE");
+        assertTrue(decodedWithBom.hasBom());
+        assertArrayEquals(withBom, TextFileCodec.encode(decodedWithBom.getText(), decodedWithBom.getEncoding(),
+                TextFileCodec.writesBom(decodedWithBom.getEncoding(), decodedWithBom.hasBom())));
+    }
+
+    @Test
+    public void aUtf16LeFileWithoutABomKeepsItsLineEndingsToo() throws Exception {
+        // What the editor does with a file: the text of the document has only
+        // line feeds, and the line ending of the file is given back
+        for (String lineEnding : new String[] { "\r\n", "\n", "\r" }) {
+            byte[] original = TextFileCodec.encode("select 1" + lineEnding + "from t" + lineEnding, "UTF-16LE", false);
+            Decoded decoded = TextFileCodec.decode(original, "UTF-16LE");
+            LineEnding detected = LineEnding.detect(decoded.getText());
+            String text = LineEnding.normalize(decoded.getText());
+            assertEquals("select 1\nfrom t\n", text);
+            byte[] written = TextFileCodec.encode(detected.toFile(text), decoded.getEncoding(),
+                    TextFileCodec.writesBom(decoded.getEncoding(), decoded.hasBom()));
+            assertArrayEquals(original, written, "line ending " + lineEnding.length());
+        }
+    }
+
+    @Test
+    public void utf16LeTextIsWrittenBackToTheSameBytesWithAndWithoutABom() throws Exception {
+        Random random = new Random(20261129L);
+        for (int i = 0; i < 500; i++) {
+            StringBuilder text = new StringBuilder();
+            int length = random.nextInt(30);
+            for (int j = 0; j < length; j++) {
+                int codePoint;
+                do {
+                    codePoint = random.nextInt(0x110000);
+                    // What cannot be written is not a character of a text
+                } while (codePoint >= 0xD800 && codePoint <= 0xDFFF);
+                text.appendCodePoint(codePoint);
+            }
+            for (boolean bom : new boolean[] { false, true }) {
+                byte[] original = TextFileCodec.encode(text.toString(), "UTF-16LE", bom);
+                Decoded decoded = TextFileCodec.decode(original, "UTF-16LE");
+                assertEquals(text.toString(), decoded.getText(), "iteration " + i);
+                assertEquals(bom, decoded.hasBom(), "iteration " + i);
+                assertArrayEquals(original, TextFileCodec.encode(decoded.getText(), decoded.getEncoding(),
+                        TextFileCodec.writesBom(decoded.getEncoding(), decoded.hasBom())), "iteration " + i);
+            }
+        }
     }
 
     @Test

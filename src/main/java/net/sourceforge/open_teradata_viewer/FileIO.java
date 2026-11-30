@@ -149,7 +149,8 @@ public class FileIO {
 
         /**
          * @return <code>true</code> if the file starts with a BOM: the user
-         *         chose UTF-8 with a BOM, or an encoding that always has one.
+         *         chose UTF-8 or UTF-16LE with a BOM, or an encoding that
+         *         always has one.
          */
         public boolean hasBom() {
             return bom;
@@ -167,7 +168,8 @@ public class FileIO {
     /**
      * Saves the text of a document, or only the selected part of it, in a file
      * chosen by the user, who also chooses the encoding of the file and, for
-     * UTF-8, whether it starts with a BOM (see {@link EncodingChoice}): the ones
+     * UTF-8 and UTF-16LE, whether it starts with a BOM (see
+     * {@link EncodingChoice}): the ones
      * of the document are the ones that are suggested. The text is written as it
      * is, whatever the name of the file is: a web page that shows it with the
      * colors of its syntax highlighting is only made by
@@ -457,8 +459,8 @@ public class FileIO {
     /**
      * An item of the list of the encodings a text can be saved in: the choice
      * of the user, and the words that tell it in the language of the user (the
-     * name of the encoding, but for UTF-8 with a BOM). It is what the list
-     * shows and what it gives back.
+     * name of the encoding, but for UTF-8 with a BOM and for UTF-16LE without
+     * it). It is what the list shows and what it gives back.
      */
     public static final class EncodingItem {
 
@@ -470,7 +472,7 @@ public class FileIO {
             this.label = label;
         }
 
-        /** @return The encoding, and the BOM if it is UTF-8. */
+        /** @return The encoding, and the BOM if it is UTF-8 or UTF-16LE. */
         public EncodingChoice getChoice() {
             return choice;
         }
@@ -492,16 +494,23 @@ public class FileIO {
     }
 
     /**
-     * @param choice An encoding, and the BOM if it is UTF-8.
+     * @param choice An encoding, and the BOM if it is UTF-8 or UTF-16LE.
      * @return The text that tells the user what the choice is, in the language
-     *         of the user: the name of the encoding, or "UTF-8 with BOM" for
-     *         the choice that has a BOM. It is the text of the items of the
-     *         list of {@link #createEncodingCombo(EncodingChoice)}.
+     *         of the user: the name of the encoding, or "UTF-8 with BOM" and
+     *         "UTF-16LE without BOM" for the two choices that tell the BOM
+     *         apart from the name of the encoding (the one of UTF-16LE is
+     *         the one with a BOM). It is the text of the items of the list of
+     *         {@link #createEncodingCombo(EncodingChoice)}.
      */
     public static String getEncodingLabel(EncodingChoice choice) {
-        return EncodingChoice.UTF_8_WITH_BOM.equals(choice)
-                ? LanguageManager.getInstance().getString("dialog.encoding.utf8_with_bom")
-                : choice.getEncoding();
+        LanguageManager languageManager = LanguageManager.getInstance();
+        if (EncodingChoice.UTF_8_WITH_BOM.equals(choice)) {
+            return languageManager.getString("dialog.encoding.utf8_with_bom");
+        }
+        if (EncodingChoice.UTF_16LE_WITHOUT_BOM.equals(choice)) {
+            return languageManager.getString("dialog.encoding.utf16le_without_bom");
+        }
+        return choice.getEncoding();
     }
 
     /**
@@ -509,7 +518,8 @@ public class FileIO {
      *        to the list if it is not one of the encodings that can be used.
      * @return The list of the encodings that can be used to write a text, see
      *         {@link EncodingChoice#getChoices()}: UTF-8 with a BOM is an item
-     *         of its own, right after UTF-8 without it. Must be called from the
+     *         of its own, right after UTF-8 without it, and so is UTF-16LE
+     *         without a BOM, right after UTF-16LE. Must be called from the
      *         Swing event thread.
      */
     public static JComboBox<EncodingItem> createEncodingCombo(EncodingChoice selected) {
