@@ -254,6 +254,292 @@ public class TestTextFileCodec {
         }
     }
 
+    /** The bytes of a text in UTF-16LE, without BOM. */
+    private static byte[] utf16Le(String text) throws Exception {
+        return TextFileCodec.encode(text, "UTF-16LE", false);
+    }
+
+    private static void assertRecognized(byte[] file, String expectedText, String message) {
+        for (Charset system : new Charset[] { StandardCharsets.UTF_8, WINDOWS_1252, StandardCharsets.ISO_8859_1 }) {
+            Decoded decoded = TextFileCodec.decode(file, system);
+            assertEquals("UTF-16LE", decoded.getEncoding(), message + " " + system);
+            assertFalse(decoded.hasBom(), message);
+            assertEquals(expectedText, decoded.getText(), message);
+        }
+    }
+
+    private static void assertNotRecognized(byte[] file, String message) {
+        for (Charset system : new Charset[] { StandardCharsets.UTF_8, WINDOWS_1252 }) {
+            assertFalse("UTF-16LE".equals(TextFileCodec.decode(file, system).getEncoding()), message);
+        }
+    }
+
+    @Test
+    public void aUtf16LeFileWithoutABomIsRecognized() throws Exception {
+        // Only ASCII characters: it is valid UTF-8 too, with a NUL after each
+        // character, and it is recognized all the same
+        assertRecognized(bytes('a', 0, 'b', 0), "ab", "ascii");
+        assertRecognized(utf16Le("select 1;"), "select 1;", "ascii, one line");
+        assertRecognized(utf16Le("select *\r\nfrom t\r\n"), "select *\r\nfrom t\r\n", "crlf");
+        assertRecognized(utf16Le("a\tb\fc\n"), "a\tb\fc\n", "tab and form feed");
+        // Characters of the Latin-1 range and a few more, which a file that
+        // is valid in no Unicode encoding would not have: the file used to be
+        // read as Windows-1252 or ISO-8859-1, NULs included
+        assertRecognized(utf16Le("caff\u00e8\r\n"), "caff\u00e8\r\n", "accented letter");
+        assertRecognized(utf16Le("a \u20ac \u201cb\u201d \u2013 \u00e8"), "a \u20ac \u201cb\u201d \u2013 \u00e8",
+                "euro, quotes, dash");
+        assertRecognized(utf16Le("price \u0141\u00f3d\u017a \u0105\u0119"), "price \u0141\u00f3d\u017a \u0105\u0119",
+                "latin extended");
+        // The scripts that are written with a few blocks of characters, when
+        // the file starts with an ASCII character
+        assertRecognized(utf16Le("-- \u041f\u0440\u0438\u0432\u0435\u0442 \u043c\u0438\u0440\r\n"),
+                "-- \u041f\u0440\u0438\u0432\u0435\u0442 \u043c\u0438\u0440\r\n", "cyrillic");
+        assertRecognized(utf16Le("-- \u0393\u03b5\u03b9\u03b1 \u03c3\u03bf\u03c5 \u03ba\u03cc\u03c3\u03bc\u03b5\r\n"),
+                "-- \u0393\u03b5\u03b9\u03b1 \u03c3\u03bf\u03c5 \u03ba\u03cc\u03c3\u03bc\u03b5\r\n", "greek");
+        assertRecognized(utf16Le("-- \u05e9\u05dc\u05d5\u05dd \u05e2\u05d5\u05dc\u05dd\r\n"),
+                "-- \u05e9\u05dc\u05d5\u05dd \u05e2\u05d5\u05dc\u05dd\r\n", "hebrew");
+        assertRecognized(utf16Le("-- \u0645\u0631\u062d\u0628\u0627 \u0628\u0627\u0644\u0639\u0627\u0644\u0645\r\n"),
+                "-- \u0645\u0631\u062d\u0628\u0627 \u0628\u0627\u0644\u0639\u0627\u0644\u0645\r\n", "arabic");
+        // A pair of surrogates is one character (an emoji, here)
+        assertRecognized(utf16Le("ok \uD83D\uDE00"), "ok \uD83D\uDE00", "surrogate pair");
+        // Only a little of other scripts in a text that is mostly Latin
+        StringBuilder mostlyLatin = new StringBuilder("-- ");
+        for (int i = 0; i < 20; i++) {
+            mostlyLatin.append("select a, b, c from t where x = 1;\r\n");
+        }
+        mostlyLatin.append("-- \u4f60\u597d\u4e16\u754c\r\n");
+        assertRecognized(utf16Le(mostlyLatin.toString()), mostlyLatin.toString(), "a few chinese characters");
+    }
+
+    @Test
+    public void aRecognizedUtf16LeFileIsWrittenBackToTheSameBytes() throws Exception {
+        // What the editor does with a file that is opened and saved again
+        for (String lineEnding : new String[] { "\r\n", "\n", "\r" }) {
+            byte[] original = utf16Le("select 1" + lineEnding + "-- caff\u00e8 \u20ac" + lineEnding + "from t" + lineEnding);
+            Decoded decoded = TextFileCodec.decode(original, WINDOWS_1252);
+            assertEquals("UTF-16LE", decoded.getEncoding());
+            assertFalse(decoded.hasBom());
+            LineEnding detected = LineEnding.detect(decoded.getText());
+            String text = LineEnding.normalize(decoded.getText());
+            byte[] written = TextFileCodec.encode(detected.toFile(text), decoded.getEncoding(),
+                    TextFileCodec.writesBom(decoded.getEncoding(), decoded.hasBom()));
+            assertArrayEquals(original, written, "line ending " + lineEnding.length());
+        }
+    }
+
+    @Test
+    public void randomTextOfAnAlphabeticScriptIsRecognizedAndWrittenBackToTheSameBytes() throws Exception {
+        // Ranges of characters: ASCII, Latin-1 and Latin Extended letters,
+        // Greek, Cyrillic and the punctuation that texts have
+        int[][] ranges = { { 0x20, 0x7E }, { 0xA0, 0xFF }, { 0x100, 0x17F }, { 0x391, 0x3C9 }, { 0x410, 0x44F },
+                { 0x2013, 0x2026 } };
+        Random random = new Random(20261130L);
+        for (int i = 0; i < 2000; i++) {
+            StringBuilder text = new StringBuilder();
+            // The file starts with a character of the Latin-1 range
+            text.append((char) ('a' + random.nextInt(26)));
+            int length = 1 + random.nextInt(200);
+            // A text is written in one script, with the ASCII characters of
+            // the punctuation and of the digits (most of the characters in
+            // the first and in the last block of the Latin letters)
+            int script = random.nextInt(ranges.length);
+            for (int j = 0; j < length; j++) {
+                int[] range = random.nextInt(4) == 0 ? ranges[0] : ranges[script];
+                text.append((char) (range[0] + random.nextInt(range[1] - range[0] + 1)));
+            }
+            byte[] original = utf16Le(text.toString());
+            Decoded decoded = TextFileCodec.decode(original, WINDOWS_1252);
+            if ("UTF-16LE".equals(decoded.getEncoding())) {
+                assertFalse(decoded.hasBom(), "iteration " + i);
+                assertEquals(text.toString(), decoded.getText(), "iteration " + i);
+                assertArrayEquals(original, TextFileCodec.encode(decoded.getText(), decoded.getEncoding(),
+                        TextFileCodec.writesBom(decoded.getEncoding(), decoded.hasBom())), "iteration " + i);
+            } else {
+                // Not recognized, because the text has too many different
+                // upper bytes: it must be a text with the characters of three
+                // blocks or more in the same proportions
+                assertTrue(script >= 2 || text.length() < 3, "iteration " + i + " script " + script);
+            }
+        }
+    }
+
+    @Test
+    public void aFileThatIsNotUtf16LeTextIsNotRecognizedAsSuch() throws Exception {
+        // UTF-16BE without BOM, which starts with a NUL
+        assertNotRecognized(bytes(0, 'a', 0, 'b', 0, 'c'), "utf-16be, ascii");
+        // UTF-16BE that has no NUL as first byte and a NUL as second byte, so
+        // that it passes the conditions on the start of the file: it read
+        // the wrong way round gives characters of the CJK block. Only the
+        // concentration of the upper bytes tells it is not UTF-16LE
+        StringBuilder bigEndian = new StringBuilder();
+        bigEndian.append((char) 0x2000);
+        for (char c = 'a'; c <= 'z'; c++) {
+            bigEndian.append(c);
+        }
+        byte[] backwards = TextFileCodec.encode(bigEndian.toString(), "UTF-16BE", false);
+        assertEquals(0x20, backwards[0]);
+        assertEquals(0, backwards[1]);
+        assertNotRecognized(backwards, "utf-16be, starting with a NUL-ended pair");
+        // UTF-32LE without BOM
+        assertNotRecognized(TextFileCodec.encode("ab", "UTF-32LE", false), "utf-32le");
+        assertNotRecognized(TextFileCodec.encode("select 1", "UTF-32LE", false), "utf-32le, longer");
+        // A NUL, wherever it is
+        assertNotRecognized(bytes('a', 0, 'b', 0, 0, 0, 'c', 0), "nul inside");
+        assertNotRecognized(bytes('a', 0, 'b', 0, 'c', 0, 0, 0), "nul at the end");
+        // An odd number of bytes: truncated
+        assertNotRecognized(bytes('a', 0, 'b', 0, 'c'), "odd length");
+        // Not even two characters
+        assertNotRecognized(bytes('a', 0), "one character");
+        assertNotRecognized(bytes(), "empty");
+        // The first character is not of U+0001 to U+00FF (as in Notepad++)
+        assertNotRecognized(utf16Le("\u041f\u0440\u0438\u0432\u0435\u0442"), "cyrillic first");
+        assertNotRecognized(utf16Le("\u0141\u00f3d\u017a"), "latin extended first");
+        // The first byte is a NUL
+        assertNotRecognized(bytes(0, 0, 'a', 0), "nul first");
+    }
+
+    @Test
+    public void controlCharactersAndNonCharactersAreNotText() throws Exception {
+        for (int control : new int[] { 0x01, 0x07, 0x08, 0x0B, 0x1B, 0x1F, 0x7F, 0x85, 0x9F }) {
+            assertNotRecognized(utf16Le("ab" + (char) control + "cd"), "control " + control);
+        }
+        assertNotRecognized(utf16Le("ab\uFFFEcd"), "U+FFFE");
+        assertNotRecognized(utf16Le("ab\uFFFFcd"), "U+FFFF");
+        // A control character at the start of the file as well
+        assertNotRecognized(bytes(0x01, 0, 'a', 0), "control first");
+        // The control characters that a text has are text
+        assertRecognized(utf16Le("a\tb\nc\rd\fe"), "a\tb\nc\rd\fe", "tab, lf, cr and ff");
+    }
+
+    @Test
+    public void aSurrogateThatIsAloneIsNotText() throws Exception {
+        assertNotRecognized(bytes('a', 0, 'b', 0, 0x3D, 0xD8, 'c', 0), "high surrogate alone");
+        assertNotRecognized(bytes('a', 0, 'b', 0, 0x00, 0xDE, 'c', 0), "low surrogate alone");
+        assertNotRecognized(bytes('a', 0, 'b', 0, 0x00, 0xDE, 0x3D, 0xD8), "surrogates the wrong way round");
+        // At the end, too
+        assertNotRecognized(bytes('a', 0, 'b', 0, 'c', 0, 0x3D, 0xD8), "high surrogate at the end");
+    }
+
+    @Test
+    public void textThatIsMostlyChineseJapaneseOrKoreanIsNotRecognized() throws Exception {
+        // Its characters are spread over many blocks of 256 characters:
+        // accepted, the file is read as it was before (and Notepad++ asks for
+        // the statistical test of Windows, which is not known here)
+        StringBuilder text = new StringBuilder("-- ");
+        for (int i = 0; i < 200; i++) {
+            text.append((char) (0x4E00 + i * 37));
+        }
+        assertNotRecognized(utf16Le(text.toString()), "cjk");
+        // The same text with its ASCII characters would have been recognized
+        // if the characters that are not ASCII were not that many
+        StringBuilder ascii = new StringBuilder("-- ");
+        for (int i = 0; i < 200; i++) {
+            ascii.append((char) ('a' + i % 26));
+        }
+        assertRecognized(utf16Le(ascii.toString()), ascii.toString(), "ascii only");
+    }
+
+    @Test
+    public void theUpperBytesThatAreTheMostFrequentDecideAtNinetyPercent() throws Exception {
+        // 100 characters: the first one (ASCII), then groups of characters of
+        // the blocks U+01xx, U+02xx, U+03xx (the three most frequent upper
+        // bytes with 0x00) and of other blocks
+        for (int otherBlocks : new int[] { 0, 5, 10, 11, 12, 25 }) {
+            StringBuilder text = new StringBuilder();
+            for (int i = 0; i < 100; i++) {
+                if (i >= 100 - otherBlocks) {
+                    // A different block for each one of these
+                    text.append((char) (0x0500 + (i - (100 - otherBlocks)) * 0x0100 + 0x41));
+                } else {
+                    // The three most frequent upper bytes: 0x00, 0x01, 0x02
+                    text.append((char) (((i % 3) << 8) + 'a' + (i % 26)));
+                }
+            }
+            // The first character is ASCII, the other ones can be anything
+            text.setCharAt(0, 'a');
+            byte[] file = utf16Le(text.toString());
+            // 100 characters, otherBlocks of which have a rare upper byte
+            boolean recognized = "UTF-16LE".equals(TextFileCodec.decode(file, WINDOWS_1252).getEncoding());
+            assertEquals(otherBlocks <= 10, recognized, otherBlocks + " characters of other blocks");
+        }
+    }
+
+    @Test
+    public void binaryDataIsNotRecognized() {
+        Random random = new Random(20261130L);
+        for (int i = 0; i < 5000; i++) {
+            byte[] data = new byte[40 + 2 * random.nextInt(200)];
+            random.nextBytes(data);
+            // It passes the conditions on the start of the file
+            if (data[0] == 0) {
+                data[0] = 1;
+            }
+            data[1] = 0;
+            assertFalse("UTF-16LE".equals(TextFileCodec.decode(data, WINDOWS_1252).getEncoding()), "iteration " + i);
+        }
+    }
+
+    @Test
+    public void anEncodingThatIsGivenIsNeverReplacedByTheLookOfTheBytes() throws Exception {
+        byte[] file = utf16Le("select 1;\r\n");
+        // What the user chooses is obeyed, as a file that is not valid in it
+        // is reported and not read in another one
+        Decoded utf8 = TextFileCodec.decode(file, "UTF-8");
+        assertEquals("UTF-8", utf8.getEncoding());
+        // The characters of the file, each one followed by a NUL
+        StringBuilder withNuls = new StringBuilder();
+        for (char c : "select 1;\r\n".toCharArray()) {
+            withNuls.append(c).append('\u0000');
+        }
+        assertEquals(withNuls.toString(), utf8.getText());
+        assertEquals("windows-1252", TextFileCodec.decode(file, "windows-1252").getEncoding());
+        Decoded utf16 = TextFileCodec.decode(file, "UTF-16LE");
+        assertEquals("UTF-16LE", utf16.getEncoding());
+        assertFalse(utf16.hasBom());
+        assertEquals("select 1;\r\n", utf16.getText());
+    }
+
+    @Test
+    public void aBomStillComesBeforeTheLookOfTheBytes() throws Exception {
+        // A file that starts with the BOM of UTF-16LE is UTF-16LE with BOM
+        byte[] withBom = TextFileCodec.encode("select 1;", "UTF-16LE", true);
+        Decoded decoded = TextFileCodec.decode(withBom, WINDOWS_1252);
+        assertEquals("UTF-16LE", decoded.getEncoding());
+        assertTrue(decoded.hasBom());
+        assertEquals("select 1;", decoded.getText());
+        // And the BOM of UTF-32LE, which starts as the one of UTF-16LE, is
+        // not taken for the text of a UTF-16LE file
+        Decoded utf32 = TextFileCodec.decode(bytes(0xFF, 0xFE, 0, 0, 'a', 0, 0, 0), WINDOWS_1252);
+        assertEquals("UTF-32LE", utf32.getEncoding());
+        assertTrue(utf32.hasBom());
+    }
+
+    @Test
+    public void aFileThatIsReadAgainAndHasBecomeUtf16LeIsRecognized() throws Exception {
+        byte[] file = utf16Le("select 1;\r\n");
+        // Whatever encoding the document had: the file now looks like UTF-16LE
+        for (String had : new String[] { "UTF-8", "windows-1252", "ISO-8859-1", "UTF-16LE", "UTF-16BE", "US-ASCII" }) {
+            Decoded decoded = TextFileCodec.decodeAgain(file, had);
+            assertEquals("UTF-16LE", decoded.getEncoding(), had);
+            assertFalse(decoded.hasBom(), had);
+            assertEquals("select 1;\r\n", decoded.getText(), had);
+        }
+        // And it is so also with letters that are not ASCII, which made the
+        // file invalid UTF-8
+        byte[] accented = utf16Le("caff\u00e8\r\n");
+        assertEquals("caff\u00e8\r\n", TextFileCodec.decodeAgain(accented, "UTF-8").getText());
+        assertEquals("UTF-16LE", TextFileCodec.decodeAgain(accented, "UTF-8").getEncoding());
+        // A file that is not like that keeps the encoding it had
+        Decoded kept = TextFileCodec.decodeAgain(bytes('a', 0xE8, 0x80), "windows-1252");
+        assertEquals("windows-1252", kept.getEncoding());
+        Decoded utf8 = TextFileCodec.decodeAgain("select 1;".getBytes(StandardCharsets.US_ASCII), "UTF-8");
+        assertEquals("UTF-8", utf8.getEncoding());
+        // A UTF-16LE file that keeps looking like one is the same
+        Decoded same = TextFileCodec.decodeAgain(file, "UTF-16LE");
+        assertEquals("UTF-16LE", same.getEncoding());
+        assertFalse(same.hasBom());
+    }
+
     @Test
     public void encodingsToChooseFrom() {
         List<String> names = TextFileCodec.getEncodings();

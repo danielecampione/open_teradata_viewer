@@ -1,4 +1,4 @@
-0.4a (30/11/2026)
+0.4a (01/12/2026)
     - Added Hungarian (hu) language support to the UI internationalization.
     - The editor now has tabs. Each one holds a document: a dedicated class
       groups its text area, scroll pane, source tree and auto-completion, and
@@ -182,9 +182,18 @@
       UTF-8 is: "UTF-16LE without BOM" is in the Encoding list of "Save file
       as..." and in "Default encoding of new files...", right after
       "UTF-16LE", which has the BOM, and it is what the tool tip of a tab
-      tells for such a file. A file in UTF-16LE that has no BOM, for instance
-      one opened with UTF-16LE chosen in the Encoding list of the Open dialog,
-      is now saved without one instead of getting one.
+      tells for such a file. A file in UTF-16LE that has no BOM is now saved
+      without one instead of getting one, and it is recognized when it is
+      opened, as Notepad++ does, instead of being shown with a NUL character
+      after each letter: the file must have an even number of bytes, start
+      with a character of the Latin-1 range and hold only text (no control
+      characters other than the tab, the line feed, the carriage return and
+      the form feed) whose characters are for the most part in a few small
+      ranges of Unicode, as it is for the alphabetic scripts, so a text that
+      is mostly in Chinese, Japanese or Korean is not recognized. The encoding
+      chosen in the Encoding list of the Open dialog is never replaced,
+      whereas a tab that is loaded again takes the encoding of the file if it
+      has become one of these files.
     - Files can now be given on the command line: each one is opened in a tab
       of the editor, the first one being shown, and a file that does not
       exist is reported in the console without stopping the others. The -h

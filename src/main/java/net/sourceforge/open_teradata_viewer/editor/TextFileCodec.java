@@ -26,6 +26,7 @@ import java.nio.charset.CharsetDecoder;
 import java.nio.charset.CharsetEncoder;
 import java.nio.charset.CodingErrorAction;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -33,7 +34,8 @@ import java.util.List;
  * Turns the bytes of a text file into text and back, in the way the editors of
  * text files usually do: a byte order mark (BOM) tells the encoding without
  * doubt; otherwise the encoding is a given one or, if none is given, it is
- * guessed. Nothing is ever replaced by a substitute character: a file that is
+ * guessed (a UTF-16LE file that has no BOM can be told by the look of its
+ * bytes). Nothing is ever replaced by a substitute character: a file that is
  * read and written back is the same file, and text that cannot be represented
  * in an encoding is reported instead of being written with question marks.
  *
@@ -178,9 +180,12 @@ public final class TextFileCodec {
 
     /**
      * Reads the text of a file, guessing its encoding: the one of the BOM, if
-     * there is one; otherwise UTF-8, if the bytes are valid UTF-8 (this is the
-     * case of every file that holds only ASCII characters, too); otherwise the
-     * encoding of the system, if the bytes are valid in it (see
+     * there is one; otherwise UTF-16LE, if the bytes look like the text of a
+     * UTF-16LE file that has no BOM (as Notepad++ takes it, with stricter
+     * conditions: a file is not taken for it unless it clearly is one);
+     * otherwise UTF-8, if the bytes are valid UTF-8 (this is the case of every
+     * file that holds only ASCII characters, too); otherwise the encoding of
+     * the system, if the bytes are valid in it (see
      * {@link #getDefaultEncoding()}); otherwise ISO-8859-1, which accepts every
      * byte. So the text is always read without losing anything.
      *
@@ -201,7 +206,7 @@ public final class TextFileCodec {
      * @return The text, and how it was encoded.
      */
     public static Decoded decode(byte[] bytes, Charset platformCharset) {
-        Decoded decoded = decodeWithBom(bytes);
+        Decoded decoded = decodeIfRecognized(bytes);
         if (decoded != null) {
             return decoded;
         }
@@ -237,20 +242,37 @@ public final class TextFileCodec {
 
     /**
      * Reads again the text of a file that has already been read: the encoding
-     * it had is kept, unless the file now starts with a BOM, or it is not valid
-     * in that encoding anymore (then it is guessed, see
-     * {@link #decode(byte[])}).
+     * it had is kept, unless the file now starts with a BOM, or looks like a
+     * UTF-16LE file that has no BOM (a file that someone has written again in
+     * that encoding is read as such, whatever it was), or it is not valid in
+     * that encoding anymore (then it is guessed, see {@link #decode(byte[])}).
      *
      * @param bytes The content of the file.
      * @param encoding The encoding the file had.
      * @return The text, and how it was encoded.
      */
     public static Decoded decodeAgain(byte[] bytes, String encoding) {
+        Decoded decoded = decodeIfRecognized(bytes);
+        if (decoded != null) {
+            return decoded;
+        }
         try {
-            return decode(bytes, encoding);
+            return decode(bytes, 0, Charset.forName(encoding), false);
         } catch (CharacterCodingException cce) {
             return decode(bytes);
         }
+    }
+
+    /**
+     * Reads the text of a file whose bytes tell the encoding by themselves.
+     *
+     * @param bytes The content of the file.
+     * @return The text, and how it was encoded, or <code>null</code> if the
+     *         file has no BOM and does not look like UTF-16LE text.
+     */
+    private static Decoded decodeIfRecognized(byte[] bytes) {
+        Decoded decoded = decodeWithBom(bytes);
+        return decoded != null ? decoded : decodeUtf16LeWithoutBom(bytes);
     }
 
     private static Decoded decodeWithBom(byte[] b) {
@@ -279,6 +301,68 @@ public final class TextFileCodec {
             return decode(b, length, Charset.forName(name), true);
         } catch (CharacterCodingException cce) {
             // A BOM followed by something that is not valid: it was not a BOM
+            return null;
+        }
+    }
+
+    /**
+     * Tells whether the bytes of a file that has no BOM are those of a
+     * UTF-16LE text, and reads it if they are. Notepad++ does it too, asking
+     * for an even length, a first byte that is not 0, a second byte that is 0
+     * and the statistical test <code>IsTextUnicode</code> of Windows, which
+     * Java does not have. It is done here before the file is taken for UTF-8,
+     * as a UTF-16LE file that holds only ASCII characters is valid UTF-8 (every
+     * second byte is a NUL).
+     * <p>
+     * A file that is wrongly taken for another encoding is still read without
+     * losing anything, whereas a file that is wrongly taken for UTF-16LE is not
+     * shown as it is, so a file is recognized only if everything agrees:
+     * <ul>
+     * <li>it has an even number of bytes, two characters at least (one is not
+     * enough to see a pattern), and it starts with a character of the Latin-1
+     * range (its second byte is 0), which is the condition of Notepad++;
+     * <li>it has no control character other than the tab, the line feed, the
+     * carriage return and the form feed, the NUL character included (which
+     * leaves out UTF-32LE without BOM and binary files), and no U+FFFE or
+     * U+FFFF, which are not characters;
+     * <li>the upper bytes of its characters are almost always the same few, as
+     * they are in the texts of the alphabetic scripts (the Latin, Greek,
+     * Cyrillic, ... letters are in a few blocks of 256 characters): the three
+     * upper bytes that are the most frequent are those of 90 percent of the
+     * characters at least. This leaves out UTF-16BE read the wrong way round,
+     * whose upper bytes are the ASCII letters, and also the texts that are
+     * mostly in Chinese, Japanese or Korean, whose characters are spread over
+     * many blocks: those are not recognized;
+     * <li>it is valid UTF-16, with no surrogate that is not paired.
+     * </ul>
+     *
+     * @param b The content of the file.
+     * @return The text, as UTF-16LE without BOM, or <code>null</code> if the
+     *         file does not look like it.
+     */
+    private static Decoded decodeUtf16LeWithoutBom(byte[] b) {
+        if (b.length < 4 || (b.length & 1) != 0 || b[1] != 0) {
+            return null;
+        }
+        int[] upperBytes = new int[256];
+        for (int i = 0; i < b.length; i += 2) {
+            int unit = (b[i] & 0xFF) | ((b[i + 1] & 0xFF) << 8);
+            // The NUL character is a control character as well
+            boolean allowedControl = unit == '\t' || unit == '\n' || unit == '\f' || unit == '\r';
+            if (unit == 0xFFFE || unit == 0xFFFF || (Character.isISOControl(unit) && !allowedControl)) {
+                return null;
+            }
+            upperBytes[b[i + 1] & 0xFF]++;
+        }
+        Arrays.sort(upperBytes);
+        long mostFrequent = (long) upperBytes[255] + upperBytes[254] + upperBytes[253];
+        if (mostFrequent * 10 < (long) (b.length / 2) * 9) {
+            return null;
+        }
+        try {
+            return decode(b, 0, Charset.forName(UTF_16LE), false);
+        } catch (CharacterCodingException cce) {
+            // A surrogate that is alone: not text
             return null;
         }
     }
