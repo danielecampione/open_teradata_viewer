@@ -1,4 +1,4 @@
-0.4a (01/12/2026)
+0.4a (02/12/2026)
     - Added Hungarian (hu) language support to the UI internationalization.
     - The editor now has tabs. Each one holds a document: a dedicated class
       groups its text area, scroll pane, source tree and auto-completion, and
@@ -41,7 +41,7 @@
       Files that are not recognized (e.g. .txt) are not highlighted.
       The "View as (highlighting file type)" menu shows the style chosen
       and the source tree is shown for Java, JavaScript and XML files.
-    - The twenty-three interface strings added with the tabs, the command
+    - The twenty-four interface strings added with the tabs, the command
       line, the file encoding and the line ending (the tab commands of the
       File menu, the tab labels, tooltips and confirmation, the question asked
       when the file of a tab has been modified, the message about a file that
