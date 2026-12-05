@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'net.sourceforge.open_teradata_viewer'
-version = '0.4a'
+version = '0.4b'
 
 // Explicit toolchain: Gradle LOOKS FOR (or requests) a JDK 11+ to compile,
 // regardless of which JDK launches gradlew/the daemon. This resolves the case
