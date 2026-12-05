@@ -113,6 +113,7 @@ import net.sourceforge.open_teradata_viewer.actions.Actions;
 import net.sourceforge.open_teradata_viewer.actions.SchemaBrowserAction;
 import net.sourceforge.open_teradata_viewer.actions.ThemeAction;
 import net.sourceforge.open_teradata_viewer.actions.ToggleSpellCheckingAction;
+import net.sourceforge.open_teradata_viewer.dockablewindows.DockableWindowPanel;
 import net.sourceforge.open_teradata_viewer.editor.DocumentTabs;
 import net.sourceforge.open_teradata_viewer.editor.EditorDocument;
 import net.sourceforge.open_teradata_viewer.editor.EditorSettings;
@@ -162,6 +163,12 @@ public class ApplicationFrame extends JFrame implements SyntaxConstants, SearchL
 
     /** The output console. */
     private Console console;
+
+    /** The window that shows the output console. */
+    private ConsoleWindow consoleWindow;
+
+    /** The panel that holds the main content and the windows docked around it. */
+    private DockableWindowPanel dockableWindowPanel;
 
     /**
      * The document currently shown in the editor: it groups the text area, the
@@ -1779,6 +1786,16 @@ public class ApplicationFrame extends JFrame implements SyntaxConstants, SearchL
         return console;
     }
 
+    /** @return The window that shows the output console. */
+    public ConsoleWindow getConsoleWindow() {
+        return consoleWindow;
+    }
+
+    /** @return The panel that holds the main content and the docked windows. */
+    public DockableWindowPanel getDockableWindowPanel() {
+        return dockableWindowPanel;
+    }
+
     /** @param console The output console to set. */
     private void setConsole(Console console) {
         this.console = console;
@@ -2329,9 +2346,15 @@ public class ApplicationFrame extends JFrame implements SyntaxConstants, SearchL
             menubar.refreshAllComponents();
         }
 
-        // Update console title if visible
+        // Update the console and the texts of the docked windows
         if (console != null) {
             console.refreshLanguage();
+        }
+        if (consoleWindow != null) {
+            consoleWindow.refreshLanguage();
+        }
+        if (dockableWindowPanel != null) {
+            dockableWindowPanel.refreshLanguage();
         }
 
         // Update help frame if visible
@@ -2504,17 +2527,15 @@ public class ApplicationFrame extends JFrame implements SyntaxConstants, SearchL
             getConsole().setCaretPosition(getConsole().getDocument().getLength());
             DefaultCaret caret = (DefaultCaret) getConsole().getCaret();
             caret.setUpdatePolicy(DefaultCaret.ALWAYS_UPDATE);
-            JScrollPane scrollPaneConsole = new JScrollPane(getConsole());
+            consoleWindow = new ConsoleWindow(getConsole());
+            consoleWindow.setActive(true);
+            Actions.VIEW_CONSOLE.setConsoleWindow(consoleWindow);
 
             splashScreen.updateStatus(langManager.getString("splash.work_panels"), 50);
-            JSplitPane mainSplitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT, globalPanel, scrollPaneConsole);
-            mainSplitPane.setOneTouchExpandable(true);
-
-            // Fix HiDPI: scale the main divisor
-            mainSplitPane.setDividerSize(SwingUtil.scale(4));
-            mainSplitPane.setDividerLocation(SwingUtil.scale(510));
-
-            getContentPane().add(mainSplitPane, BorderLayout.CENTER);
+            dockableWindowPanel = new DockableWindowPanel();
+            dockableWindowPanel.setContentPanel(globalPanel);
+            getContentPane().add(dockableWindowPanel, BorderLayout.CENTER);
+            dockableWindowPanel.addDockableWindow(consoleWindow);
 
             splashScreen.updateStatus(langManager.getString("splash.graphic_viewer"), 60);
             graphicViewer = new GraphicViewer();

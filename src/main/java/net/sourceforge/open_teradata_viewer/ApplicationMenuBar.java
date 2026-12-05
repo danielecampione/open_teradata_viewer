@@ -448,6 +448,9 @@ public class ApplicationMenuBar extends JMenuBar
         JRadioButtonMenuItem radioButtonMenu = (JRadioButtonMenuItem) subMenu2.getSubElements()[0].getSubElements()[0];
         radioButtonMenu.setSelected(true);
         menu.add(subMenu2);
+        subMenu = createMenu("menu.view.docked_windows");
+        subMenu.add(new JCheckBoxMenuItem(Actions.VIEW_CONSOLE));
+        menu.add(subMenu);
         menu.addSeparator();
         cbCellRendering
                 .setSelected(((FancyCellRenderingAction) Actions.FANCY_CELL_RENDERING).isFancyCellRenderingActivated());

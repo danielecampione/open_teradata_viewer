@@ -1,3 +1,17 @@
+0.4b (05/12/2026)
+    - The console is now a docked window. It has a title bar with its name and
+      a button that minimizes it to a button at the edge of the window, and a
+      tab along the bottom edge of its area. The right mouse button on the
+      tab, on the title bar or on the button of the minimized console opens a
+      menu to move the console to the left, to the right, to the top or to the
+      bottom of the main window, or to a window of its own, and to close it.
+      The windows docked at the same side share an area, one tab each, and a
+      divider that can be dragged to change the size of the area; the size is
+      kept when the main window is resized and when the console is minimized
+      and shown again. The View menu has a new submenu, "Docked windows", with
+      the command that shows or hides the console. What the console shows, its
+      colors and its log file are not changed.
+
 0.4a (02/12/2026)
     - Added Hungarian (hu) language support to the UI internationalization.
     - The editor now has tabs. Each one holds a document: a dedicated class
