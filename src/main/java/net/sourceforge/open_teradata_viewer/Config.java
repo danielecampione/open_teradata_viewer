@@ -30,6 +30,7 @@ import java.security.GeneralSecurityException;
 import java.security.Key;
 import java.security.PrivateKey;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -49,6 +50,7 @@ import javax.xml.transform.dom.DOMSource;
 import javax.xml.transform.stream.StreamResult;
 
 import org.w3c.dom.Element;
+import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 import org.xml.sax.SAXException;
@@ -122,6 +124,30 @@ public final class Config {
             return value;
         }
         return null;
+    }
+
+    /**
+     * Returns the settings whose name starts with a prefix. The configuration
+     * file is read one time, whatever the number of settings.
+     *
+     * @param namePrefix The beginning of the names of the settings.
+     * @return The values of the settings, by name; it is empty if there are
+     *         none.
+     * @throws Exception If the configuration file cannot be read.
+     */
+    public static Map<String, String> getSettings(String namePrefix) throws Exception {
+        Map<String, String> values = new LinkedHashMap<>();
+        NodeList list = getConfig().getElementsByTagName("settings");
+        if (list.getLength() > 0) {
+            NamedNodeMap attributes = list.item(0).getAttributes();
+            for (int i = 0; i < attributes.getLength(); i++) {
+                Node attribute = attributes.item(i);
+                if (attribute.getNodeName().startsWith(namePrefix)) {
+                    values.put(attribute.getNodeName(), attribute.getNodeValue());
+                }
+            }
+        }
+        return values;
     }
 
     public static String getDrivers() throws Exception {

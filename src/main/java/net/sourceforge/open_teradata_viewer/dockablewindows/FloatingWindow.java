@@ -19,10 +19,14 @@
 package net.sourceforge.open_teradata_viewer.dockablewindows;
 
 import java.awt.Dimension;
+import java.awt.Rectangle;
 import java.awt.Window;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 import javax.swing.JDialog;
 import javax.swing.JPanel;
@@ -39,8 +43,29 @@ final class FloatingWindow extends JDialog {
 
     private static final long serialVersionUID = -5638149270351802684L;
 
-    FloatingWindow(Window owner, DockableWindow window) {
+    private final transient Rectangle initialBounds;
+    private final transient Rectangle[] screens;
+    private final transient Consumer<Rectangle> boundsListener;
+    private boolean released;
+
+    /**
+     * Creates the window, that is not shown until {@link #open()}.
+     *
+     * @param owner The window that owns this one.
+     * @param window The window that it holds.
+     * @param bounds Where the window was the last time, or <code>null</code>
+     *        if it was never shown.
+     * @param screens The bounds of the screens, to know if the window can be
+     *        shown where it was.
+     * @param boundsListener Told where the window is, each time it is moved
+     *        or resized.
+     */
+    FloatingWindow(Window owner, DockableWindow window, Rectangle bounds, Rectangle[] screens,
+                   Consumer<Rectangle> boundsListener) {
         super(owner);
+        this.initialBounds = bounds;
+        this.screens = screens;
+        this.boundsListener = boundsListener;
         setContentPane(window);
         setTitle(window.getDockableWindowTitle());
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
@@ -51,15 +76,44 @@ final class FloatingWindow extends JDialog {
                 window.setActive(false);
             }
         });
+        addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentMoved(ComponentEvent e) {
+                remember();
+            }
+
+            @Override
+            public void componentResized(ComponentEvent e) {
+                remember();
+            }
+        });
     }
 
-    /** Shows the window the first time, next to its owner. */
+    /**
+     * Shows the window, where it was the last time or, if it was never shown
+     * or that place is not on a screen anymore, next to its owner. It does
+     * nothing if the window was released.
+     */
     void open() {
+        if (released) {
+            return;
+        }
         pack();
         Dimension size = getSize();
-        setSize(Math.max(size.width, SwingUtil.scale(420)), Math.max(size.height, SwingUtil.scale(240)));
-        setLocationRelativeTo(getOwner());
+        if (initialBounds != null && DockLayoutSettings.isOnScreen(initialBounds, screens)) {
+            setBounds(initialBounds);
+        } else {
+            setSize(Math.max(size.width, SwingUtil.scale(420)), Math.max(size.height, SwingUtil.scale(240)));
+            setLocationRelativeTo(getOwner());
+        }
         setVisible(true);
+    }
+
+    /** Tells where the window is, if it is shown: the one to keep. */
+    private void remember() {
+        if (isShowing()) {
+            boundsListener.accept(getBounds());
+        }
     }
 
     DockableWindow getDockableWindow() {
@@ -76,6 +130,7 @@ final class FloatingWindow extends JDialog {
 
     /** Hides the window and leaves the dockable window free to be moved. */
     void release() {
+        released = true;
         setVisible(false);
         setContentPane(new JPanel());
         dispose();

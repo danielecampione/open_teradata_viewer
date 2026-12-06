@@ -20,12 +20,21 @@ package net.sourceforge.open_teradata_viewer.dockablewindows;
 
 import java.awt.BorderLayout;
 import java.awt.Component;
+import java.awt.GraphicsDevice;
+import java.awt.GraphicsEnvironment;
+import java.awt.Rectangle;
+import java.awt.Window;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
@@ -65,6 +74,13 @@ public class DockableWindowPanel extends JPanel implements PropertyChangeListene
     private final transient List<DockableWindow> windows = new ArrayList<>();
     private final transient List<FloatingWindow> floatingWindows = new ArrayList<>();
 
+    /**
+     * Where the window of its own of each window was the last time it was
+     * shown. It is kept when the window is docked again, so that it comes
+     * back to the same place.
+     */
+    private final transient Map<DockableWindow, Rectangle> floatingBounds = new HashMap<>();
+
     public DockableWindowPanel() {
         super(new BorderLayout());
         Side previous = null;
@@ -97,6 +113,13 @@ public class DockableWindowPanel extends JPanel implements PropertyChangeListene
         if (windows.contains(window)) {
             return;
         }
+        if (window.getId() != null) {
+            for (DockableWindow other : windows) {
+                if (window.getId().equals(other.getId())) {
+                    throw new IllegalArgumentException("There is already a window with the identifier " + window.getId());
+                }
+            }
+        }
         windows.add(window);
         window.addPropertyChangeListener(this);
         if (window.isActive()) {
@@ -113,6 +136,7 @@ public class DockableWindowPanel extends JPanel implements PropertyChangeListene
         if (windows.remove(window)) {
             window.removePropertyChangeListener(this);
             detach(window);
+            floatingBounds.remove(window);
         }
     }
 
@@ -198,6 +222,86 @@ public class DockableWindowPanel extends JPanel implements PropertyChangeListene
         }
         if (focus) {
             SwingUtilities.invokeLater(window::focusPrimaryComponent);
+        }
+    }
+
+    /**
+     * Returns where the windows are and how big their areas are, to keep it
+     * until the next run. Only the windows that have an identifier are
+     * included. The names of the settings are made by
+     * {@link DockLayoutSettings}, and every one of them begins with
+     * {@link DockLayoutSettings#PREFIX}.
+     *
+     * @return The values of the settings, by name.
+     * @see #restoreLayout(Map)
+     */
+    public Map<String, String> saveLayout() {
+        Map<String, String> values = new LinkedHashMap<>();
+        for (DockableWindow window : windows) {
+            String id = window.getId();
+            if (id == null) {
+                continue;
+            }
+            values.put(DockLayoutSettings.windowKey(id, DockLayoutSettings.ACTIVE), String.valueOf(window.isActive()));
+            values.put(DockLayoutSettings.windowKey(id, DockLayoutSettings.POSITION), window.getPosition().name());
+            Rectangle bounds = floatingBounds.get(window);
+            if (bounds != null) {
+                values.put(DockLayoutSettings.windowKey(id, DockLayoutSettings.FLOATING_BOUNDS),
+                        DockLayoutSettings.formatBounds(bounds));
+            }
+        }
+        for (DockPosition position : NESTING) {
+            Side side = sides.get(position);
+            values.put(DockLayoutSettings.sideKey(position, DockLayoutSettings.EXPANDED), String.valueOf(!side.collapsed));
+            values.put(DockLayoutSettings.sideKey(position, DockLayoutSettings.SIZE),
+                    String.valueOf(DockLayoutSettings.toLogicalSize(side.windowSize, SwingUtil.DPI_SCALE)));
+        }
+        return values;
+    }
+
+    /**
+     * Puts the windows where they were. The windows that are managed by this
+     * panel have to be added before; what is not in the values, or is not
+     * valid, is left as it is. It can be done before the window that holds
+     * the panel is shown: a window of its own is shown when its owner is.
+     *
+     * @param values The values of the settings, by name, as returned by
+     *        {@link #saveLayout()}.
+     */
+    public void restoreLayout(Map<String, String> values) {
+        // The windows first: moving or showing a window expands its side, and
+        // the sides are set last so that a side that was minimized stays so
+        for (DockableWindow window : new ArrayList<>(windows)) {
+            String id = window.getId();
+            if (id == null) {
+                continue;
+            }
+            Rectangle bounds = DockLayoutSettings
+                    .parseBounds(values.get(DockLayoutSettings.windowKey(id, DockLayoutSettings.FLOATING_BOUNDS)));
+            if (bounds != null) {
+                floatingBounds.put(window, bounds);
+            }
+            DockPosition position = DockPosition
+                    .fromName(values.get(DockLayoutSettings.windowKey(id, DockLayoutSettings.POSITION)), null);
+            if (position != null) {
+                window.setPosition(position);
+            }
+            Boolean active = DockLayoutSettings
+                    .parseBoolean(values.get(DockLayoutSettings.windowKey(id, DockLayoutSettings.ACTIVE)));
+            if (active != null) {
+                window.setActive(active);
+            }
+        }
+        for (DockPosition position : NESTING) {
+            Integer size = DockLayoutSettings.parseSize(values.get(DockLayoutSettings.sideKey(position, DockLayoutSettings.SIZE)));
+            if (size != null) {
+                setWindowSize(position, DockLayoutSettings.toPixelSize(size, SwingUtil.DPI_SCALE));
+            }
+            Boolean expanded = DockLayoutSettings
+                    .parseBoolean(values.get(DockLayoutSettings.sideKey(position, DockLayoutSettings.EXPANDED)));
+            if (expanded != null) {
+                setSideExpanded(position, expanded);
+            }
         }
     }
 
@@ -287,12 +391,45 @@ public class DockableWindowPanel extends JPanel implements PropertyChangeListene
             return;
         }
         if (window.getPosition() == DockPosition.FLOATING) {
-            FloatingWindow floating = new FloatingWindow(SwingUtilities.getWindowAncestor(this), window);
+            Window owner = SwingUtilities.getWindowAncestor(this);
+            FloatingWindow floating = new FloatingWindow(owner, window, floatingBounds.get(window), getScreens(),
+                    bounds -> floatingBounds.put(window, bounds));
             floatingWindows.add(floating);
-            floating.open();
+            if (owner == null || owner.isShowing()) {
+                floating.open();
+            } else {
+                openWhenShown(owner, floating);
+            }
         } else {
             sides.get(window.getPosition()).addWindow(window);
         }
+    }
+
+    /**
+     * Shows a window of its own when its owner is shown: if it was shown
+     * before, it would appear alone, while the application is starting.
+     */
+    private static void openWhenShown(Window owner, FloatingWindow floating) {
+        owner.addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentShown(ComponentEvent e) {
+                owner.removeComponentListener(this);
+                floating.open();
+            }
+        });
+    }
+
+    /** @return The bounds of the screens, none if they cannot be known. */
+    private static Rectangle[] getScreens() {
+        if (GraphicsEnvironment.isHeadless()) {
+            return new Rectangle[0];
+        }
+        GraphicsDevice[] devices = GraphicsEnvironment.getLocalGraphicsEnvironment().getScreenDevices();
+        Rectangle[] screens = new Rectangle[devices.length];
+        for (int i = 0; i < devices.length; i++) {
+            screens[i] = devices[i].getDefaultConfiguration().getBounds();
+        }
+        return screens;
     }
 
     /** Takes a window away from where it is shown, if it is shown. */

@@ -98,6 +98,52 @@ public class TestConfigSettings {
     }
 
     @Test
+    public void getSettingsGivesTheSettingsThatBeginWithAPrefix() throws Exception {
+        Files.write(configFile(), ("<config><settings dock_a=\"1\" dock_b=\"two\" other=\"x\" docks=\"y\" Dock_c=\"z\" my_dock_d=\"w\"/>"
+                + "</config>").getBytes(StandardCharsets.UTF_8));
+        Map<String, String> values = Config.getSettings("dock_");
+        assertEquals(2, values.size());
+        assertEquals("1", values.get("dock_a"));
+        assertEquals("two", values.get("dock_b"));
+        // The ones of another name are left out, and nothing is changed
+        assertEquals("x", Config.getSetting("other"));
+        assertEquals("y", Config.getSetting("docks"));
+    }
+
+    @Test
+    public void getSettingsKeepsAnEmptyValue() throws Exception {
+        Files.write(configFile(), "<config><settings dock_empty=\"\"/></config>".getBytes(StandardCharsets.UTF_8));
+        Map<String, String> values = Config.getSettings("dock_");
+        assertEquals(1, values.size());
+        assertEquals("", values.get("dock_empty"));
+    }
+
+    @Test
+    public void getSettingsIsEmptyWithoutSettings() throws Exception {
+        // There is no file
+        assertTrue(Config.getSettings("dock_").isEmpty());
+        // There is a file without the settings
+        Files.write(configFile(), "<config><databases/></config>".getBytes(StandardCharsets.UTF_8));
+        assertTrue(Config.getSettings("dock_").isEmpty());
+        // And one with settings that do not match
+        Files.write(configFile(), "<config><settings other=\"x\"/></config>".getBytes(StandardCharsets.UTF_8));
+        assertTrue(Config.getSettings("dock_").isEmpty());
+    }
+
+    @Test
+    public void getSettingsGivesWhatSaveSettingsWrote() throws Exception {
+        Map<String, String> values = new LinkedHashMap<>();
+        values.put("dock_one", "1");
+        values.put("dock_two", "2");
+        values.put("language", "it");
+        Config.saveSettings(values);
+        values.remove("language");
+        assertEquals(values, Config.getSettings("dock_"));
+        // Everything, with an empty prefix
+        assertEquals(3, Config.getSettings("").size());
+    }
+
+    @Test
     public void saveSettingKeepsOneValue() throws Exception {
         Config.saveSetting("single", "value");
         assertEquals("value", Config.getSetting("single"));

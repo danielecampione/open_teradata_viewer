@@ -21,6 +21,7 @@ package net.sourceforge.open_teradata_viewer.dockablewindows;
 import java.awt.Component;
 import java.awt.LayoutManager;
 import java.util.Objects;
+import java.util.regex.Pattern;
 
 import javax.swing.Icon;
 import javax.swing.JPanel;
@@ -57,22 +58,59 @@ public class DockableWindow extends JPanel {
     /** The property fired when the position of the window changes. */
     public static final String POSITION_PROPERTY = "dockableWindowPosition";
 
+    /**
+     * What an identifier looks like: it becomes part of the name of the
+     * settings that keep where the window is, so it has to be made of
+     * characters that a name can have.
+     */
+    private static final Pattern ID_PATTERN = Pattern.compile("[a-z][a-z0-9_]{0,39}");
+
     private DockPosition position = DockPosition.LEFT;
     private boolean active;
     private Component primaryComponent;
+    private final String id;
     private String dockableWindowName;
     private String dockableWindowTitle;
     private transient Icon icon;
 
     /**
-     * Creates a window.
+     * Creates a window that has no identifier, so its position is not kept
+     * between one run and the next.
      *
      * @param name The name of the window, shown on its tab.
      * @param layout The layout manager of the window.
      */
     public DockableWindow(String name, LayoutManager layout) {
+        this(null, name, layout);
+    }
+
+    /**
+     * Creates a window.
+     *
+     * @param id The identifier of the window, that never changes and does not
+     *        depend on the language: it tells the window apart when its
+     *        position is kept. It is made of lowercase letters, digits and
+     *        underscores, and starts with a letter. It can be
+     *        <code>null</code> for a window that is not kept.
+     * @param name The name of the window, shown on its tab.
+     * @param layout The layout manager of the window.
+     * @throws IllegalArgumentException If the identifier is not valid.
+     */
+    public DockableWindow(String id, String name, LayoutManager layout) {
         super(layout);
+        if (id != null && !ID_PATTERN.matcher(id).matches()) {
+            throw new IllegalArgumentException("Not a valid identifier: " + id);
+        }
+        this.id = id;
         dockableWindowName = name;
+    }
+
+    /**
+     * @return The identifier of the window, or <code>null</code> if it has
+     *         none.
+     */
+    public String getId() {
+        return id;
     }
 
     /** @return The name of the window, shown on its tab. */
@@ -193,6 +231,6 @@ public class DockableWindow extends JPanel {
 
     @Override
     public String toString() {
-        return "[DockableWindow: name=" + dockableWindowName + ", active=" + active + ", position=" + position + "]";
+        return "[DockableWindow: id=" + id + ", name=" + dockableWindowName + ", active=" + active + ", position=" + position + "]";
     }
 }

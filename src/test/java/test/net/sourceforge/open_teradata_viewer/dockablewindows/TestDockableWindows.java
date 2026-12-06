@@ -1,5 +1,5 @@
 /*
- * Open Teradata Viewer ( editor )
+ * Open Teradata Viewer ( test dockable windows )
  * Copyright (C), D. Campione
  *
  * This program is free software: you can redistribute it and/or modify

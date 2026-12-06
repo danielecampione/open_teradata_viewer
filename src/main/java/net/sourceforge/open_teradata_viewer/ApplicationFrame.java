@@ -113,6 +113,7 @@ import net.sourceforge.open_teradata_viewer.actions.Actions;
 import net.sourceforge.open_teradata_viewer.actions.SchemaBrowserAction;
 import net.sourceforge.open_teradata_viewer.actions.ThemeAction;
 import net.sourceforge.open_teradata_viewer.actions.ToggleSpellCheckingAction;
+import net.sourceforge.open_teradata_viewer.dockablewindows.DockLayoutSettings;
 import net.sourceforge.open_teradata_viewer.dockablewindows.DockableWindowPanel;
 import net.sourceforge.open_teradata_viewer.editor.DocumentTabs;
 import net.sourceforge.open_teradata_viewer.editor.EditorDocument;
@@ -558,8 +559,36 @@ public class ApplicationFrame extends JFrame implements SyntaxConstants, SearchL
                 : Main.APPLICATION_NAME);
     }
 
+    /**
+     * Puts the docked windows where they were when the application was last
+     * closed. If the settings cannot be read the windows stay where they are
+     * by default.
+     */
+    private void restoreDockedWindows() {
+        try {
+            dockableWindowPanel.restoreLayout(Config.getSettings(DockLayoutSettings.PREFIX));
+        } catch (Exception e) {
+            ExceptionDialog.ignoreException(e);
+        }
+    }
+
+    /**
+     * Keeps where the docked windows are, to put them there at the next
+     * start. Closing the application does not depend on it.
+     */
+    private void saveDockedWindows() {
+        try {
+            if (dockableWindowPanel != null) {
+                Config.saveSettings(dockableWindowPanel.saveLayout());
+            }
+        } catch (Exception e) {
+            ExceptionDialog.ignoreException(e);
+        }
+    }
+
     /** Handles the window closing. */
     public void handleWindowClose() {
+        saveDockedWindows();
         boolean isConnected = Context.getInstance().getConnectionData() != null;
         if (isConnected) {
             Actions.DISCONNECT.actionPerformed(new ActionEvent(this, 0, null));
@@ -2529,13 +2558,16 @@ public class ApplicationFrame extends JFrame implements SyntaxConstants, SearchL
             caret.setUpdatePolicy(DefaultCaret.ALWAYS_UPDATE);
             consoleWindow = new ConsoleWindow(getConsole());
             consoleWindow.setActive(true);
-            Actions.VIEW_CONSOLE.setConsoleWindow(consoleWindow);
 
             splashScreen.updateStatus(langManager.getString("splash.work_panels"), 50);
             dockableWindowPanel = new DockableWindowPanel();
             dockableWindowPanel.setContentPanel(globalPanel);
             getContentPane().add(dockableWindowPanel, BorderLayout.CENTER);
             dockableWindowPanel.addDockableWindow(consoleWindow);
+            // The windows are where the user left them, and the command that
+            // shows or hides the console starts from what is shown now
+            restoreDockedWindows();
+            Actions.VIEW_CONSOLE.setConsoleWindow(consoleWindow);
 
             splashScreen.updateStatus(langManager.getString("splash.graphic_viewer"), 60);
             graphicViewer = new GraphicViewer();
