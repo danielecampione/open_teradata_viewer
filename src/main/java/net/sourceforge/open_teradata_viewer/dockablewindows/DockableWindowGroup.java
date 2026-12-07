@@ -20,32 +20,20 @@ package net.sourceforge.open_teradata_viewer.dockablewindows;
 
 import java.awt.AWTEvent;
 import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.awt.GradientPaint;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.Insets;
 import java.awt.event.ActionEvent;
-import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
 
 import javax.swing.AbstractAction;
-import javax.swing.BorderFactory;
-import javax.swing.Icon;
 import javax.swing.JButton;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JTabbedPane;
-import javax.swing.JToolBar;
 import javax.swing.SwingUtilities;
 import javax.swing.plaf.TabbedPaneUI;
 
 import net.sourceforge.open_teradata_viewer.i18n.LanguageManager;
-import net.sourceforge.open_teradata_viewer.util.SwingUtil;
 
 /**
  * The windows docked at one side of the main content: a title bar with the
@@ -62,22 +50,25 @@ final class DockableWindowGroup extends JPanel {
     private final DockableWindowPanel owner;
     private final DockPosition position;
     private final DockedTabbedPane tabs;
-    private final TitlePanel titlePanel;
+    private final DockTitleBar titleBar;
+    private final JButton minimizeButton;
 
     DockableWindowGroup(DockableWindowPanel owner, DockPosition position) {
         super(new BorderLayout());
         this.owner = owner;
         this.position = position;
         tabs = new DockedTabbedPane();
-        titlePanel = new TitlePanel();
-        tabs.addChangeListener(e -> titlePanel.refresh());
+        titleBar = new DockTitleBar(this::createSelectedWindowMenu);
+        minimizeButton = titleBar.addButton(new MinimizeAction());
+        tabs.addChangeListener(e -> refreshTitle());
         add(tabs, BorderLayout.CENTER);
-        add(titlePanel, BorderLayout.NORTH);
+        add(titleBar, BorderLayout.NORTH);
+        refreshLanguage();
     }
 
     void addWindow(DockableWindow window) {
         tabs.addTab(nameOf(window), window.getIcon(), window);
-        titlePanel.refresh();
+        refreshTitle();
     }
 
     boolean removeWindow(DockableWindow window) {
@@ -86,7 +77,7 @@ final class DockableWindowGroup extends JPanel {
             return false;
         }
         tabs.removeTabAt(index);
-        titlePanel.refresh();
+        refreshTitle();
         return true;
     }
 
@@ -133,12 +124,24 @@ final class DockableWindowGroup extends JPanel {
         if (index >= 0) {
             tabs.setTitleAt(index, nameOf(window));
             tabs.setIconAt(index, window.getIcon());
-            titlePanel.refresh();
+            refreshTitle();
         }
     }
 
     void refreshLanguage() {
-        titlePanel.refreshLanguage();
+        minimizeButton.setToolTipText(LanguageManager.getInstance().getString("dockable.minimize"));
+    }
+
+    /** Shows the title of the selected window on the title bar. */
+    private void refreshTitle() {
+        DockableWindow selected = getSelectedWindow();
+        titleBar.setTitle(selected == null ? null : selected.getDockableWindowTitle());
+    }
+
+    /** @return The menu to move the selected window, if there is one. */
+    private JPopupMenu createSelectedWindowMenu() {
+        DockableWindow selected = getSelectedWindow();
+        return selected == null ? null : owner.createPopupMenu(selected);
     }
 
     private static String nameOf(DockableWindow window) {
@@ -189,168 +192,18 @@ final class DockableWindowGroup extends JPanel {
         }
     }
 
-    /**
-     * The bar over the windows: their title and the button to minimize them.
-     */
-    private final class TitlePanel extends JPanel {
+    /** Minimizes the area of the windows to a bar. */
+    private final class MinimizeAction extends AbstractAction {
 
-        private static final long serialVersionUID = -2514803776491064037L;
+        private static final long serialVersionUID = 5207183476910472281L;
 
-        private JLabel label;
-        private JToolBar toolbar;
-        private JButton minimizeButton;
-        private Color gradientTop;
-        private Color gradientBottom;
-
-        TitlePanel() {
-            super(new BorderLayout());
-            setBorder(BorderFactory.createEmptyBorder(0, SwingUtil.scale(5), 0, SwingUtil.scale(5)));
-
-            label = new JLabel();
-            add(label, BorderLayout.CENTER);
-
-            minimizeButton = new JButton(new MinimizeAction());
-            minimizeButton.setText(null);
-            minimizeButton.setFocusable(false);
-            minimizeButton.setOpaque(false);
-            minimizeButton.setContentAreaFilled(false);
-            minimizeButton.setMargin(new Insets(0, 0, 0, 0));
-            minimizeButton.setPreferredSize(new Dimension(SwingUtil.scale(16), SwingUtil.scale(16)));
-
-            toolbar = new JToolBar();
-            toolbar.setRollover(true);
-            toolbar.setFloatable(false);
-            toolbar.setOpaque(false);
-            toolbar.setBorder(null);
-            toolbar.add(minimizeButton);
-            add(toolbar, BorderLayout.LINE_END);
-
-            addMouseListener(new MouseAdapter() {
-                @Override
-                public void mousePressed(MouseEvent e) {
-                    showPopup(e);
-                }
-
-                @Override
-                public void mouseReleased(MouseEvent e) {
-                    showPopup(e);
-                }
-
-                private void showPopup(MouseEvent e) {
-                    DockableWindow selected = getSelectedWindow();
-                    if (e.isPopupTrigger() && selected != null) {
-                        owner.createPopupMenu(selected).show(TitlePanel.this, e.getX(), e.getY());
-                    }
-                }
-            });
-
-            refreshColors();
-            refreshLanguage();
-        }
-
-        void refresh() {
-            DockableWindow selected = getSelectedWindow();
-            label.setText(selected == null || selected.getDockableWindowTitle() == null ? ""
-                    : selected.getDockableWindowTitle());
-        }
-
-        void refreshLanguage() {
-            minimizeButton.setToolTipText(LanguageManager.getInstance().getString("dockable.minimize"));
-        }
-
-        private void refreshColors() {
-            Color[] gradient = DockColors.getTitleGradient();
-            gradientTop = gradient[0];
-            gradientBottom = gradient[1];
-            label.setForeground(DockColors.getTitleForeground());
-            minimizeButton.repaint();
+        MinimizeAction() {
+            putValue(SMALL_ICON, new DockTitleBar.MinimizeIcon(titleBar::getTextColor));
         }
 
         @Override
-        public Dimension getPreferredSize() {
-            Dimension d = super.getPreferredSize();
-            d.height = SwingUtil.scale(20);
-            return d;
-        }
-
-        @Override
-        public Dimension getMinimumSize() {
-            // So that the title bar does not keep the area from getting small
-            Dimension d = getPreferredSize();
-            d.width = SwingUtil.scale(32);
-            return d;
-        }
-
-        @Override
-        protected void paintComponent(Graphics g) {
-            super.paintComponent(g);
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setPaint(new GradientPaint(0, 0, gradientTop, 0, getHeight(), gradientBottom));
-            g2.fillRect(0, 0, getWidth(), getHeight());
-            g2.setColor(DockColors.getBorderColor());
-            g2.drawRect(0, 0, getWidth() - 1, getHeight() - 1);
-            g2.dispose();
-        }
-
-        @Override
-        public void updateUI() {
-            super.updateUI();
-            // The fields are not set yet when the panel is being created
-            if (label != null) {
-                label.updateUI();
-                if (toolbar != null) {
-                    toolbar.updateUI();
-                }
-                refreshColors();
-            }
-        }
-
-        private final class MinimizeAction extends AbstractAction {
-
-            private static final long serialVersionUID = 5207183476910472281L;
-
-            MinimizeAction() {
-                putValue(SMALL_ICON, new MinimizeIcon());
-            }
-
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                owner.setSideExpanded(position, false);
-            }
-        }
-
-        /** A small rectangle, like the button that minimizes a window. */
-        private final class MinimizeIcon implements Icon {
-
-            private int size() {
-                return SwingUtil.scale(12);
-            }
-
-            @Override
-            public int getIconWidth() {
-                return size();
-            }
-
-            @Override
-            public int getIconHeight() {
-                return size();
-            }
-
-            @Override
-            public void paintIcon(Component c, Graphics g, int x, int y) {
-                int size = size();
-                int w = size - SwingUtil.scale(2);
-                int h = Math.max(SwingUtil.scale(5), 5);
-                int thickness = Math.max(SwingUtil.scale(2), 2);
-                g.setColor(label.getForeground());
-                int left = x + (size - w) / 2;
-                int top = y + (size - h) / 2;
-                // A frame, thicker at the top like the bar of a window
-                g.fillRect(left, top, w, thickness);
-                g.fillRect(left, top + h - 1, w, 1);
-                g.fillRect(left, top, 1, h);
-                g.fillRect(left + w - 1, top, 1, h);
-            }
+        public void actionPerformed(ActionEvent e) {
+            owner.setSideExpanded(position, false);
         }
     }
 }

@@ -18,9 +18,11 @@
 
 package net.sourceforge.open_teradata_viewer.dockablewindows;
 
+import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.Rectangle;
 import java.awt.Window;
+import java.awt.event.ActionEvent;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.event.WindowAdapter;
@@ -28,13 +30,20 @@ import java.awt.event.WindowEvent;
 import java.util.Objects;
 import java.util.function.Consumer;
 
+import javax.swing.AbstractAction;
+import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 
+import net.sourceforge.open_teradata_viewer.i18n.LanguageManager;
 import net.sourceforge.open_teradata_viewer.util.SwingUtil;
 
 /**
- * The window that holds a {@link DockableWindow} that is not docked.
+ * The window that holds a {@link DockableWindow} that is not docked. Over the
+ * window there is a title bar, the same that the docked windows have: its right
+ * mouse button opens the menu to move the window and its button shows the
+ * places where the window can be docked, so that it can be put back.
  *
  * @author D. Campione
  *
@@ -43,6 +52,11 @@ final class FloatingWindow extends JDialog {
 
     private static final long serialVersionUID = -5638149270351802684L;
 
+    private final transient DockableWindow window;
+    private final transient DockableWindowPanel panel;
+    private final transient JPanel content = new JPanel(new BorderLayout());
+    private final transient DockTitleBar titleBar;
+    private final transient JButton locationButton;
     private final transient Rectangle initialBounds;
     private final transient Rectangle[] screens;
     private final transient Consumer<Rectangle> boundsListener;
@@ -52,6 +66,8 @@ final class FloatingWindow extends JDialog {
      * Creates the window, that is not shown until {@link #open()}.
      *
      * @param owner The window that owns this one.
+     * @param panel The panel that manages the window, the one that makes the
+     *        menus to move it.
      * @param window The window that it holds.
      * @param bounds Where the window was the last time, or <code>null</code>
      *        if it was never shown.
@@ -60,14 +76,22 @@ final class FloatingWindow extends JDialog {
      * @param boundsListener Told where the window is, each time it is moved
      *        or resized.
      */
-    FloatingWindow(Window owner, DockableWindow window, Rectangle bounds, Rectangle[] screens,
-                   Consumer<Rectangle> boundsListener) {
+    FloatingWindow(Window owner, DockableWindowPanel panel, DockableWindow window, Rectangle bounds,
+                   Rectangle[] screens, Consumer<Rectangle> boundsListener) {
         super(owner);
+        this.panel = panel;
+        this.window = window;
         this.initialBounds = bounds;
         this.screens = screens;
         this.boundsListener = boundsListener;
-        setContentPane(window);
+        titleBar = new DockTitleBar(() -> panel.createPopupMenu(window));
+        locationButton = titleBar.addButton(new LocationAction());
+        content.add(titleBar, BorderLayout.NORTH);
+        content.add(window, BorderLayout.CENTER);
+        setContentPane(content);
         setTitle(window.getDockableWindowTitle());
+        titleBar.setTitle(window.getDockableWindowTitle());
+        refreshLanguage();
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         addWindowListener(new WindowAdapter() {
             @Override
@@ -117,22 +141,48 @@ final class FloatingWindow extends JDialog {
     }
 
     DockableWindow getDockableWindow() {
-        return (DockableWindow) getContentPane();
+        return window;
     }
 
     /** Shows again the title, that may have changed. */
     void refreshTitle() {
-        String title = getDockableWindow().getDockableWindowTitle();
+        String title = window.getDockableWindowTitle();
         if (!Objects.equals(title, getTitle())) {
             setTitle(title);
         }
+        titleBar.setTitle(title);
+    }
+
+    /** Shows again the texts that depend on the language. */
+    void refreshLanguage() {
+        locationButton.setToolTipText(LanguageManager.getInstance().getString("dockable.dock_location"));
     }
 
     /** Hides the window and leaves the dockable window free to be moved. */
     void release() {
         released = true;
         setVisible(false);
+        content.remove(window);
         setContentPane(new JPanel());
         dispose();
+    }
+
+    /** Shows the places where the window can be docked. */
+    private final class LocationAction extends AbstractAction {
+
+        private static final long serialVersionUID = -7314095268350213547L;
+
+        LocationAction() {
+            putValue(SMALL_ICON, new DockTitleBar.ArrowIcon(titleBar::getTextColor));
+        }
+
+        @Override
+        public void actionPerformed(ActionEvent e) {
+            JPopupMenu menu = panel.createLocationPopupMenu(window);
+            // The menu is under the button and ends where the button ends,
+            // because the button is at the right end of the window
+            menu.show(locationButton, locationButton.getWidth() - menu.getPreferredSize().width,
+                    locationButton.getHeight());
+        }
     }
 }

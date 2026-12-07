@@ -70,6 +70,14 @@ public class DockableWindowPanel extends JPanel implements PropertyChangeListene
     private static final DockPosition[] NESTING = { DockPosition.TOP, DockPosition.BOTTOM, DockPosition.LEFT,
             DockPosition.RIGHT };
 
+    /** The places that the menu to move a window offers, in this order... */
+    private static final DockPosition[] LOCATIONS = { DockPosition.LEFT, DockPosition.RIGHT, DockPosition.BOTTOM,
+            DockPosition.TOP, DockPosition.FLOATING };
+
+    /** ... and the keys of their names. */
+    private static final String[] LOCATION_KEYS = { "dockable.dock_left", "dockable.dock_right",
+            "dockable.dock_bottom", "dockable.dock_top", "dockable.dock_floating" };
+
     private final EnumMap<DockPosition, Side> sides = new EnumMap<>(DockPosition.class);
     private final transient List<DockableWindow> windows = new ArrayList<>();
     private final transient List<FloatingWindow> floatingWindows = new ArrayList<>();
@@ -312,23 +320,23 @@ public class DockableWindowPanel extends JPanel implements PropertyChangeListene
                 side.group.refreshLanguage();
             }
         }
+        for (FloatingWindow floating : floatingWindows) {
+            floating.refreshLanguage();
+        }
     }
 
     /**
      * Creates the menu to move a window: it is shown with a right click on
-     * the tab of the window, on its title bar and on its button when it is
-     * minimized.
+     * the tab of the window, on its title bar (when it is docked and when it
+     * is not) and on its button when it is minimized.
      */
     JPopupMenu createPopupMenu(DockableWindow window) {
         LanguageManager langManager = LanguageManager.getInstance();
         JPopupMenu popup = new JPopupMenu();
         JMenu location = new JMenu(langManager.getString("dockable.dock_location"));
-        ButtonGroup group = new ButtonGroup();
-        addLocationItem(location, group, window, DockPosition.LEFT, "dockable.dock_left");
-        addLocationItem(location, group, window, DockPosition.RIGHT, "dockable.dock_right");
-        addLocationItem(location, group, window, DockPosition.BOTTOM, "dockable.dock_bottom");
-        addLocationItem(location, group, window, DockPosition.TOP, "dockable.dock_top");
-        addLocationItem(location, group, window, DockPosition.FLOATING, "dockable.dock_floating");
+        for (JRadioButtonMenuItem item : createLocationItems(window)) {
+            location.add(item);
+        }
         popup.add(location);
         popup.addSeparator();
         JMenuItem close = new JMenuItem(langManager.getString("dockable.close"));
@@ -337,13 +345,33 @@ public class DockableWindowPanel extends JPanel implements PropertyChangeListene
         return popup;
     }
 
-    private static void addLocationItem(JMenu menu, ButtonGroup group, DockableWindow window, DockPosition position,
-                                        String i18nKey) {
-        JRadioButtonMenuItem item = new JRadioButtonMenuItem(LanguageManager.getInstance().getString(i18nKey),
-                window.getPosition() == position);
-        item.addActionListener(e -> window.setPosition(position));
-        group.add(item);
-        menu.add(item);
+    /**
+     * Creates the menu with the places where a window can be, with the one
+     * where it is now selected: it is shown by the button of the title bar of
+     * a window that is not docked.
+     */
+    JPopupMenu createLocationPopupMenu(DockableWindow window) {
+        JPopupMenu popup = new JPopupMenu();
+        for (JRadioButtonMenuItem item : createLocationItems(window)) {
+            popup.add(item);
+        }
+        return popup;
+    }
+
+    /** Creates the items that move a window, one for each place. */
+    private static List<JRadioButtonMenuItem> createLocationItems(DockableWindow window) {
+        LanguageManager langManager = LanguageManager.getInstance();
+        ButtonGroup group = new ButtonGroup();
+        List<JRadioButtonMenuItem> items = new ArrayList<>();
+        for (int i = 0; i < LOCATIONS.length; i++) {
+            DockPosition position = LOCATIONS[i];
+            JRadioButtonMenuItem item = new JRadioButtonMenuItem(langManager.getString(LOCATION_KEYS[i]),
+                    window.getPosition() == position);
+            item.addActionListener(e -> window.setPosition(position));
+            group.add(item);
+            items.add(item);
+        }
+        return items;
     }
 
     private static DockPosition checkSide(DockPosition position) {
@@ -392,8 +420,8 @@ public class DockableWindowPanel extends JPanel implements PropertyChangeListene
         }
         if (window.getPosition() == DockPosition.FLOATING) {
             Window owner = SwingUtilities.getWindowAncestor(this);
-            FloatingWindow floating = new FloatingWindow(owner, window, floatingBounds.get(window), getScreens(),
-                    bounds -> floatingBounds.put(window, bounds));
+            FloatingWindow floating = new FloatingWindow(owner, this, window, floatingBounds.get(window),
+                    getScreens(), bounds -> floatingBounds.put(window, bounds));
             floatingWindows.add(floating);
             if (owner == null || owner.isShowing()) {
                 floating.open();
