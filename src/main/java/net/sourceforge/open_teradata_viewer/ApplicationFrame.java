@@ -156,8 +156,11 @@ public class ApplicationFrame extends JFrame implements SyntaxConstants, SearchL
     private static final long serialVersionUID = -8572855678886323789L;
 
     private static ApplicationFrame APPLICATION_FRAME;
-    public static final Color DEFAULT_FOREGROUND_COLOR_LOG = Color.DARK_GRAY;
-    public static final Color WARNING_FOREGROUND_COLOR_LOG = Color.RED;
+    // The colors of a normal message and of a warning of the log, as they look
+    // on a light background: the log shows them in the colors that suit its
+    // background
+    public static final Color DEFAULT_FOREGROUND_COLOR_LOG = LogPalette.DEFAULT_LIGHT;
+    public static final Color WARNING_FOREGROUND_COLOR_LOG = LogPalette.WARNING_LIGHT;
     public static final int MAX_CHARACTERS_LOG = 100000;
     /** Shared variable used by LookAndFeelAction and ApplicationMenuBar. */
     public static final String LAF_MENU_LABEL = "Look & Feel";

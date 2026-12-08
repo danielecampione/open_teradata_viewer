@@ -19,6 +19,8 @@
 package net.sourceforge.open_teradata_viewer;
 
 import java.awt.Color;
+import java.awt.Font;
+import java.awt.FontMetrics;
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileWriter;
@@ -29,18 +31,30 @@ import java.util.Vector;
 import javax.swing.JTextPane;
 import javax.swing.SwingUtilities;
 import javax.swing.text.AttributeSet;
+import javax.swing.text.Document;
+import javax.swing.text.Element;
+import javax.swing.text.MutableAttributeSet;
 import javax.swing.text.SimpleAttributeSet;
+import javax.swing.text.Style;
 import javax.swing.text.StyleConstants;
 import javax.swing.text.StyleContext;
+import javax.swing.text.StyledDocument;
+import javax.swing.text.StyledEditorKit;
+import javax.swing.text.TabSet;
+import javax.swing.text.TabStop;
 
+import org.fife.ui.rtextarea.FontUtil;
 import org.joda.time.DateTime;
 
 import net.sourceforge.open_teradata_viewer.util.RadianceUtil;
+import net.sourceforge.open_teradata_viewer.util.SwingUtil;
 import net.sourceforge.open_teradata_viewer.util.Utilities;
-import net.sourceforge.open_teradata_viewer.i18n.LanguageManager;
 
 /**
- * 
+ * The log of the application. Its text is in the default monospaced font of
+ * the editor, and the color of a message, which is told by the caller, is
+ * shown with the one of {@link LogPalette} that can be read on the background
+ * of the Look and Feel in use, light or dark.
  * 
  * @author D. Campione
  *
@@ -49,17 +63,28 @@ public class Console extends JTextPane {
 
     private static final long serialVersionUID = -6912021687768592375L;
 
+    /**
+     * The attribute that holds the {@link LogPalette.Kind} of a piece of text,
+     * so that its color can follow the Look and Feel when this changes.
+     */
+    private static final String KIND_ATTRIBUTE = "otv.log.kind";
+
+    /** The width of a tab, in characters. */
+    private static final int TAB_SIZE = 4;
+
     int maxCharacters;
     File logFile;
     BufferedWriter bw;
     int fileIndex;
-    boolean curRadiance;
 
     public Console(int width, int height, int maxChars) {
         super();
-        curRadiance = RadianceUtil.isRadianceInstalled();
         setSize(width, height);
         maxCharacters = maxChars;
+
+        // The superclass replaces the document after installing the Look and
+        // Feel, so the styles are installed again here
+        installDefaultStyles();
 
         fileIndex = getGreatestFileIndex();
         DateTime dateTime = new DateTime(new java.util.Date());
@@ -101,15 +126,9 @@ public class Console extends JTextPane {
                 setText("");
             }
 
-            // StyleContext
-            StyleContext sc = StyleContext.getDefaultStyleContext();
-
             int len = getDocument().getLength(); // same value as getText().length();
             setCaretPosition(len); // place caret at the end (with no selection)
-            if (!curRadiance) {
-                AttributeSet aset = sc.addAttribute(SimpleAttributeSet.EMPTY, StyleConstants.Foreground, foregroundColor);
-                setCharacterAttributes(aset, false);
-            }
+            setCharacterAttributes(messageAttributes(foregroundColor), false);
             replaceSelection(text); // there is no selection, so inserts at caret
         });
 
@@ -156,11 +175,11 @@ public class Console extends JTextPane {
     }
 
     public void print(String text) {
-        print(text, ApplicationFrame.DEFAULT_FOREGROUND_COLOR_LOG);
+        print(text, LogPalette.DEFAULT_LIGHT);
     }
 
     public void println(String text) {
-        print(text + System.getProperty("line.separator"), ApplicationFrame.DEFAULT_FOREGROUND_COLOR_LOG);
+        print(text + System.getProperty("line.separator"), LogPalette.DEFAULT_LIGHT);
     }
 
     public void println(String text, Color foregroundColor) {
@@ -223,6 +242,143 @@ public class Console extends JTextPane {
         return ++listedFilesIndex[listedFilesIndex.length - 1];
     }
     
+    /**
+     * Returns the attributes to print a message with.
+     *
+     * @param color The color the message was printed with.
+     * @return The attributes: the color to show the message in, and its kind
+     *         if the color follows the Look and Feel.
+     */
+    private AttributeSet messageAttributes(Color color) {
+        LogPalette.Kind kind = LogPalette.kindOf(color);
+        SimpleAttributeSet attributes = new SimpleAttributeSet();
+        attributes.addAttribute(KIND_ATTRIBUTE, kind);
+        StyleConstants.setForeground(attributes,
+                kind == LogPalette.Kind.CUSTOM ? color : LogPalette.foreground(kind, isDarkBackground()));
+        return attributes;
+    }
+
+    /** @return Whether the text of the console is shown on a dark background. */
+    private boolean isDarkBackground() {
+        return LogPalette.isDark(getBackground(), getForeground());
+    }
+
+    /**
+     * Returns the font of the text of the console: the default monospaced font
+     * of the editor, in the size that the screen needs.
+     */
+    private static Font getLogFont() {
+        Font font = FontUtil.getDefaultMonospacedFont();
+        return font.deriveFont((float) SwingUtil.scale(font.getSize()));
+    }
+
+    /**
+     * Installs the font and the tab stops of the text. This is called again
+     * whenever the Look and Feel changes, because the new one gives its own
+     * font to the component.
+     */
+    private void installDefaultStyles() {
+        Document doc = getDocument();
+        if (!(doc instanceof StyledDocument)) {
+            return;
+        }
+
+        Font font = getLogFont();
+        // With Radiance a change of the font of the component installs the
+        // user interface again, which changes the font once more: the font is
+        // then set only in the styles of the document
+        if (!RadianceUtil.isRadianceInstalled()) {
+            setFont(font);
+        }
+        Style defaultStyle = getStyle(StyleContext.DEFAULT_STYLE);
+        if (defaultStyle != null) {
+            StyleConstants.setFontFamily(defaultStyle, font.getFamily());
+            StyleConstants.setFontSize(defaultStyle, font.getSize());
+        }
+        setTabSize(font, TAB_SIZE);
+    }
+
+    /**
+     * Sets the width of a tab.
+     *
+     * @param font The font of the text.
+     * @param tabSize The width of a tab, in characters.
+     */
+    private void setTabSize(Font font, int tabSize) {
+        FontMetrics fm = getFontMetrics(font);
+        int tabWidth = fm.charWidth('m') * tabSize;
+
+        // The number of stops is arbitrary: it is the number of tabs that a
+        // line can have and be aligned
+        TabStop[] tabs = new TabStop[50];
+        for (int i = 0; i < tabs.length; i++) {
+            tabs[i] = new TabStop((i + 1) * tabWidth);
+        }
+
+        SimpleAttributeSet attributes = new SimpleAttributeSet();
+        StyleConstants.setTabSet(attributes, new TabSet(tabs));
+        StyledDocument doc = getStyledDocument();
+        doc.setParagraphAttributes(0, doc.getLength(), attributes, false);
+    }
+
+    /**
+     * Shows again the messages that follow the Look and Feel in the colors of
+     * the background in use, as it may have changed from light to dark or the
+     * other way round.
+     */
+    private void refreshColors() {
+        Document doc = getDocument();
+        if (!(doc instanceof StyledDocument)) {
+            return;
+        }
+
+        StyledDocument styledDoc = (StyledDocument) doc;
+        boolean dark = isDarkBackground();
+        int length = styledDoc.getLength();
+        int offset = 0;
+        while (offset < length) {
+            Element run = styledDoc.getCharacterElement(offset);
+            int end = Math.max(Math.min(run.getEndOffset(), length), offset + 1);
+            Object kind = run.getAttributes().getAttribute(KIND_ATTRIBUTE);
+            if (isPaletteKind(kind)) {
+                Color color = LogPalette.foreground((LogPalette.Kind) kind, dark);
+                if (!color.equals(StyleConstants.getForeground(run.getAttributes()))) {
+                    SimpleAttributeSet attributes = new SimpleAttributeSet();
+                    StyleConstants.setForeground(attributes, color);
+                    styledDoc.setCharacterAttributes(offset, end - offset, attributes, false);
+                }
+            }
+            // The runs may have been merged or split by the change, but the
+            // offsets are the same
+            offset = end;
+        }
+
+        // The text that is typed or printed next starts with the attributes of
+        // the last message
+        if (getEditorKit() instanceof StyledEditorKit) {
+            MutableAttributeSet input = getInputAttributes();
+            Object kind = input.getAttribute(KIND_ATTRIBUTE);
+            if (isPaletteKind(kind)) {
+                StyleConstants.setForeground(input, LogPalette.foreground((LogPalette.Kind) kind, dark));
+            }
+        }
+    }
+
+    private static boolean isPaletteKind(Object kind) {
+        return kind == LogPalette.Kind.DEFAULT || kind == LogPalette.Kind.WARNING;
+    }
+
+    /**
+     * Overridden to give the text the font and the colors that suit the new
+     * Look and Feel, the old ones being the ones of the previous one.
+     */
+    @Override
+    public void updateUI() {
+        super.updateUI();
+        installDefaultStyles();
+        refreshColors();
+    }
+
     /**
      * Refreshes the language for console components.
      * The console doesn't have many localizable strings, but this method
