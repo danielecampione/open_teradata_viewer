@@ -22,6 +22,7 @@ import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.GraphicsDevice;
 import java.awt.GraphicsEnvironment;
+import java.awt.KeyboardFocusManager;
 import java.awt.Rectangle;
 import java.awt.Window;
 import java.awt.event.ComponentAdapter;
@@ -231,6 +232,60 @@ public class DockableWindowPanel extends JPanel implements PropertyChangeListene
         if (focus) {
             SwingUtilities.invokeLater(window::focusPrimaryComponent);
         }
+    }
+
+    /**
+     * Gives the focus to the selected window of a side. The area of the
+     * windows is expanded first if it was minimized.
+     *
+     * @param position The side.
+     * @return Whether there are windows docked at the side.
+     */
+    public boolean focusDockableWindowGroup(DockPosition position) {
+        Side side = sides.get(checkSide(position));
+        if (side.group == null) {
+            return false;
+        }
+        side.setCollapsed(false);
+        DockableWindow selected = side.group.getSelectedWindow();
+        if (selected != null) {
+            // The area may have been minimized a moment ago, so its
+            // components are not laid out yet
+            SwingUtilities.invokeLater(selected::focusPrimaryComponent);
+        }
+        return true;
+    }
+
+    /**
+     * Returns the side whose windows have the focus.
+     *
+     * @return The side, or <code>null</code> if the focus is not in a window
+     *         docked at a side (it is in the main content, in a window of its
+     *         own, or in no component of this application).
+     */
+    public DockPosition getFocusedDockableWindowGroup() {
+        Component owner = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
+        return owner == null ? null : getDockPositionOf(owner);
+    }
+
+    /**
+     * Returns the side where a component is, if it is inside a window docked
+     * there.
+     *
+     * @param component The component.
+     * @return The side, or <code>null</code> if the component is not inside a
+     *         window docked at a side of this panel.
+     */
+    public DockPosition getDockPositionOf(Component component) {
+        Component group = SwingUtilities.getAncestorOfClass(DockableWindowGroup.class, component);
+        if (group != null) {
+            for (Side side : sides.values()) {
+                if (side.group == group) {
+                    return side.position;
+                }
+            }
+        }
+        return null;
     }
 
     /**

@@ -451,6 +451,12 @@ public class ApplicationMenuBar extends JMenuBar
         subMenu = createMenu("menu.view.docked_windows");
         subMenu.add(new JCheckBoxMenuItem(Actions.VIEW_CONSOLE));
         menu.add(subMenu);
+        subMenu = createMenu("menu.view.focus_dockable_windows");
+        subMenu.add(createMenuItem(Actions.MOVE_FOCUS_LEFT));
+        subMenu.add(createMenuItem(Actions.MOVE_FOCUS_RIGHT));
+        subMenu.add(createMenuItem(Actions.MOVE_FOCUS_UP));
+        subMenu.add(createMenuItem(Actions.MOVE_FOCUS_DOWN));
+        menu.add(subMenu);
         menu.addSeparator();
         cbCellRendering
                 .setSelected(((FancyCellRenderingAction) Actions.FANCY_CELL_RENDERING).isFancyCellRenderingActivated());

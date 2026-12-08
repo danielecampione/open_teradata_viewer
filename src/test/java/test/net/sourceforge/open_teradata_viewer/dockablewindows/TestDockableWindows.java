@@ -32,6 +32,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import javax.swing.Icon;
+import javax.swing.JComponent;
+import javax.swing.JTextArea;
 import javax.swing.UIManager;
 
 import org.junit.jupiter.api.Test;
@@ -206,5 +208,77 @@ public class TestDockableWindows {
 
         panel.removeDockableWindow(window);
         assertEquals(0, panel.getDockableWindows().length);
+    }
+
+    /** A window shown at a side, with a component inside it that takes the focus. */
+    private static DockableWindow newShownWindow(DockableWindowPanel panel, DockPosition position, JComponent inside) {
+        DockableWindow window = newWindow();
+        window.setPosition(position);
+        window.add(inside, BorderLayout.CENTER);
+        window.setPrimaryComponent(inside);
+        window.setActive(true);
+        panel.addDockableWindow(window);
+        return window;
+    }
+
+    @Test
+    public void aSideWithoutWindowsCannotBeFocused() {
+        DockableWindowPanel panel = new DockableWindowPanel();
+        assertFalse(panel.focusDockableWindowGroup(DockPosition.LEFT));
+        assertFalse(panel.hasDockableWindows(DockPosition.LEFT));
+        assertThrows(IllegalArgumentException.class, () -> panel.focusDockableWindowGroup(DockPosition.FLOATING));
+    }
+
+    @Test
+    public void focusingASideExpandsItIfItWasMinimized() {
+        DockableWindowPanel panel = new DockableWindowPanel();
+        newShownWindow(panel, DockPosition.BOTTOM, new JTextArea());
+        panel.setSideExpanded(DockPosition.BOTTOM, false);
+        assertFalse(panel.isSideExpanded(DockPosition.BOTTOM));
+
+        assertTrue(panel.focusDockableWindowGroup(DockPosition.BOTTOM));
+
+        assertTrue(panel.isSideExpanded(DockPosition.BOTTOM));
+    }
+
+    @Test
+    public void aComponentIsFoundAtTheSideOfItsWindow() {
+        DockableWindowPanel panel = new DockableWindowPanel();
+        JTextArea left = new JTextArea();
+        JTextArea bottom = new JTextArea();
+        JTextArea content = new JTextArea();
+        panel.setContentPanel(content);
+        newShownWindow(panel, DockPosition.LEFT, left);
+        newShownWindow(panel, DockPosition.BOTTOM, bottom);
+
+        assertSame(DockPosition.LEFT, panel.getDockPositionOf(left));
+        assertSame(DockPosition.BOTTOM, panel.getDockPositionOf(bottom));
+        assertNull(panel.getDockPositionOf(content));
+        assertNull(panel.getDockPositionOf(new JTextArea()));
+    }
+
+    @Test
+    public void aWindowThatIsMovedIsFoundAtItsNewSide() {
+        DockableWindowPanel panel = new DockableWindowPanel();
+        JTextArea inside = new JTextArea();
+        DockableWindow window = newShownWindow(panel, DockPosition.BOTTOM, inside);
+        assertSame(DockPosition.BOTTOM, panel.getDockPositionOf(inside));
+
+        window.setPosition(DockPosition.RIGHT);
+
+        assertSame(DockPosition.RIGHT, panel.getDockPositionOf(inside));
+        assertTrue(panel.hasDockableWindows(DockPosition.RIGHT));
+        assertFalse(panel.hasDockableWindows(DockPosition.BOTTOM));
+    }
+
+    @Test
+    public void aMinimizedWindowIsStillAtItsSide() {
+        DockableWindowPanel panel = new DockableWindowPanel();
+        JTextArea inside = new JTextArea();
+        newShownWindow(panel, DockPosition.TOP, inside);
+        panel.setSideExpanded(DockPosition.TOP, false);
+
+        assertTrue(panel.hasDockableWindows(DockPosition.TOP));
+        assertSame(DockPosition.TOP, panel.getDockPositionOf(inside));
     }
 }
