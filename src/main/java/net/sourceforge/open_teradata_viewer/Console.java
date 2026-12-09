@@ -21,6 +21,11 @@ package net.sourceforge.open_teradata_viewer;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
+import java.awt.Toolkit;
+import java.awt.datatransfer.StringSelection;
+import java.awt.event.ActionEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileWriter;
@@ -28,9 +33,14 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.Vector;
 
+import javax.swing.AbstractAction;
+import javax.swing.JMenuItem;
+import javax.swing.JPopupMenu;
 import javax.swing.JTextPane;
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 import javax.swing.text.AttributeSet;
+import javax.swing.text.BadLocationException;
 import javax.swing.text.Document;
 import javax.swing.text.Element;
 import javax.swing.text.MutableAttributeSet;
@@ -46,6 +56,7 @@ import javax.swing.text.TabStop;
 import org.fife.ui.rtextarea.FontUtil;
 import org.joda.time.DateTime;
 
+import net.sourceforge.open_teradata_viewer.i18n.LanguageManager;
 import net.sourceforge.open_teradata_viewer.util.RadianceUtil;
 import net.sourceforge.open_teradata_viewer.util.SwingUtil;
 import net.sourceforge.open_teradata_viewer.util.Utilities;
@@ -54,7 +65,8 @@ import net.sourceforge.open_teradata_viewer.util.Utilities;
  * The log of the application. Its text is in the default monospaced font of
  * the editor, and the color of a message, which is told by the caller, is
  * shown with the one of {@link LogPalette} that can be read on the background
- * of the Look and Feel in use, light or dark.
+ * of the Look and Feel in use, light or dark. The right mouse button opens a
+ * menu to copy all the text of the log and to clear it.
  * 
  * @author D. Campione
  *
@@ -85,6 +97,8 @@ public class Console extends JTextPane {
         // The superclass replaces the document after installing the Look and
         // Feel, so the styles are installed again here
         installDefaultStyles();
+
+        addMouseListener(new PopupListener());
 
         fileIndex = getGreatestFileIndex();
         DateTime dateTime = new DateTime(new java.util.Date());
@@ -123,7 +137,7 @@ public class Console extends JTextPane {
         // intentionally left to run on the calling thread
         SwingUtilities.invokeLater(() -> {
             if ((getDocument().getLength() + text.length()) > maxCharacters) {
-                setText("");
+                clear();
             }
 
             int len = getDocument().getLength(); // same value as getText().length();
@@ -200,6 +214,57 @@ public class Console extends JTextPane {
 
     public void println(Object obj, Color foregroundColor) {
         println(String.valueOf(obj), foregroundColor);
+    }
+
+    /**
+     * Removes all the text of the console. The log file is not changed.
+     * <p>
+     * This must be called on the event dispatch thread.
+     */
+    public void clear() {
+        setText("");
+    }
+
+    /**
+     * Copies all the text of the console to the clipboard, whatever is
+     * selected. The selection and the part of the text that is shown are not
+     * changed.
+     * <p>
+     * This must be called on the event dispatch thread.
+     */
+    public void copyAll() {
+        try {
+            Document doc = getDocument();
+            Toolkit.getDefaultToolkit().getSystemClipboard()
+                    .setContents(new StringSelection(doc.getText(0, doc.getLength())), null);
+        } catch (BadLocationException | IllegalStateException e) {
+            // The clipboard may be in use by another program
+            UIManager.getLookAndFeel().provideErrorFeedback(this);
+        }
+    }
+
+    /**
+     * Creates the menu of the console. It is created every time it is shown,
+     * so it is always in the language and in the Look and Feel in use.
+     *
+     * @return The menu.
+     */
+    private JPopupMenu createPopupMenu() {
+        JPopupMenu popup = new JPopupMenu();
+        popup.add(new JMenuItem(new CopyAllAction()));
+        popup.addSeparator();
+        popup.add(new JMenuItem(new ClearAllAction()));
+        return popup;
+    }
+
+    /**
+     * Shows the menu of the console.
+     *
+     * @param e The mouse event that asks for the menu, which is shown where
+     *        the mouse is.
+     */
+    private void showPopupMenu(MouseEvent e) {
+        createPopupMenu().show(this, e.getX(), e.getY());
     }
 
     private int getGreatestFileIndex() {
@@ -388,5 +453,58 @@ public class Console extends JTextPane {
         // Console doesn't have many UI strings to localize
         // This method is here for consistency and future extensions
         repaint();
+    }
+
+    /** Shows the menu of the console when the mouse asks for it. */
+    private final class PopupListener extends MouseAdapter {
+
+        private void handleMouseEvent(MouseEvent e) {
+            // Whether an event asks for a menu depends on the platform: on
+            // some of them it is the press of the button, on others its
+            // release
+            if (e.isPopupTrigger()) {
+                showPopupMenu(e);
+            }
+        }
+
+        @Override
+        public void mousePressed(MouseEvent e) {
+            handleMouseEvent(e);
+        }
+
+        @Override
+        public void mouseReleased(MouseEvent e) {
+            handleMouseEvent(e);
+        }
+    }
+
+    /** Copies all the text of the console. */
+    private final class CopyAllAction extends AbstractAction {
+
+        private static final long serialVersionUID = 3187406615223908861L;
+
+        CopyAllAction() {
+            super(LanguageManager.getInstance().getString("console.copy_all"));
+        }
+
+        @Override
+        public void actionPerformed(ActionEvent e) {
+            copyAll();
+        }
+    }
+
+    /** Removes all the text of the console. */
+    private final class ClearAllAction extends AbstractAction {
+
+        private static final long serialVersionUID = -5274319087746153390L;
+
+        ClearAllAction() {
+            super(LanguageManager.getInstance().getString("console.clear_all"));
+        }
+
+        @Override
+        public void actionPerformed(ActionEvent e) {
+            clear();
+        }
     }
 }

@@ -1,4 +1,4 @@
-0.4b (08/12/2026)
+0.4b (09/12/2026)
     - The console is now a docked window. It has a title bar with its name and
       a button that minimizes it to a button at the edge of the window, and a
       tab along the bottom edge of its area. The right mouse button on the
@@ -27,8 +27,11 @@
       the colors of its normal messages and of its warnings are chosen to be
       readable on the background of the Look and Feel in use, light or dark:
       they change with it, text already written included, and the warnings are
-      now colored with the Radiance skins too. What the console shows and its
-      log file are not changed.
+      now colored with the Radiance skins too. The right mouse button on the
+      text of the console opens a menu with two commands: Copy All copies all
+      the text to the clipboard, whatever is selected, and Clear All removes
+      all the text from the console, but not from its log file. Apart from
+      that, what the console shows and its log file are not changed.
 
 0.4a (02/12/2026)
     - Added Hungarian (hu) language support to the UI internationalization.
