@@ -1,4 +1,4 @@
-0.4b (09/12/2026)
+0.4b (10/12/2026)
     - The console is now a docked window. It has a title bar with its name and
       a button that minimizes it to a button at the edge of the window, and a
       tab along the bottom edge of its area. The right mouse button on the
@@ -32,6 +32,15 @@
       the text to the clipboard, whatever is selected, and Clear All removes
       all the text from the console, but not from its log file. Apart from
       that, what the console shows and its log file are not changed.
+    - The eighteen interface strings added with the docked windows and the
+      console (the "Docked windows" submenu of the View menu, with the command
+      that shows the console and the commands that move the focus to the
+      docked windows, the name of the console, the minimize button of its
+      title bar, the menu that moves or closes it and the two commands of the
+      menu of the console log) are now translated into the 20 languages that
+      did not have them.
+    - Fixed a typo in the German name of the "Show description window"
+      command.
 
 0.4a (02/12/2026)
     - Added Hungarian (hu) language support to the UI internationalization.
