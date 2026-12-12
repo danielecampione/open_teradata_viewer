@@ -71,7 +71,7 @@ public class RunAction extends CustomAction {
         String sql = ApplicationFrame.getInstance().getText();
         boolean isConnected = Context.getInstance().getConnectionData() != null;
         if (!isConnected) {
-            ApplicationFrame.getInstance().getConsole().println("NOT connected.",
+            ApplicationFrame.getInstance().getLog().println("NOT connected.",
                     ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
             return;
         }
@@ -153,7 +153,7 @@ public class RunAction extends CustomAction {
                     dataVector.add(row);
                     waitingDialog.setText(String.format("%d rows retrieved", dataVector.size()));
                 }
-                ApplicationFrame.getInstance().getConsole()
+                ApplicationFrame.getInstance().getLog()
                         .println(String.format("[%d rows retrieved]", dataVector.size()));
             } else {
                 Context.getInstance().setResultSet(null);

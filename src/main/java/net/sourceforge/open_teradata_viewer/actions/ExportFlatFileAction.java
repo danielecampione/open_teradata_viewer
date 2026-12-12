@@ -61,7 +61,7 @@ public class ExportFlatFileAction extends CustomAction {
         if (table.getRowCount() == 0) {
             ApplicationFrame
                     .getInstance()
-                    .getConsole()
+                    .getLog()
                     .println("No result to write.",
                             ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
             return;

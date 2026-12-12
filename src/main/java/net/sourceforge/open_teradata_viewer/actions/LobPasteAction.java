@@ -63,14 +63,14 @@ public class LobPasteAction extends CustomAction {
                 && ResultSetTable.isLob(ResultSetTable.getInstance()
                         .getSelectedColumn());
         if (!isLobSelected) {
-            ApplicationFrame.getInstance().getConsole().println(
+            ApplicationFrame.getInstance().getLog().println(
                     "The field is NOT a Lob.",
                     ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
             return;
         }
         byte[][] savedLobs = Context.getInstance().getSavedLobs();
         if (savedLobs == null || savedLobs.length == 0) {
-            ApplicationFrame.getInstance().getConsole().println(
+            ApplicationFrame.getInstance().getLog().println(
                     "No Lob has been copied yet.",
                     ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
             return;

@@ -56,7 +56,7 @@ public class ExportInsertsAction extends CustomAction {
     protected void performThreaded(ActionEvent e) throws Exception {
         JTable table = ResultSetTable.getInstance();
         if (table.getRowCount() == 0) {
-            ApplicationFrame.getInstance().getConsole().println("No result to write.",
+            ApplicationFrame.getInstance().getLog().println("No result to write.",
                     ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
             return;
         }

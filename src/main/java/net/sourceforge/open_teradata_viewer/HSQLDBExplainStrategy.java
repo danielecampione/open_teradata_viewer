@@ -32,7 +32,7 @@ import java.util.List;
  * denser and more implementation-level than Oracle's DBMS_XPLAN.DISPLAY,
  * but still genuinely useful for spotting a missing index. The whole plan
  * typically comes back as one row/one column value containing embedded
- * newlines, which this splits into separate lines for the console.
+ * newlines, which this splits into separate lines for the log.
  *
  * @author D. Campione
  *

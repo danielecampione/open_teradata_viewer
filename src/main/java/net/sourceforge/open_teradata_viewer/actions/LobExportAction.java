@@ -82,7 +82,7 @@ public class LobExportAction extends CustomAction {
         if (!isLobSelected) {
             ApplicationFrame
                     .getInstance()
-                    .getConsole()
+                    .getLog()
                     .println("The field is NOT a Lob.",
                             ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
             return;

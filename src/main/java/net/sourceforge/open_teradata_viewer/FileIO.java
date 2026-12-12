@@ -788,7 +788,7 @@ public class FileIO {
         LanguageManager langManager = LanguageManager.getInstance();
         for (File file : files) {
             if (!file.isFile()) {
-                applicationFrame.getConsole().println(
+                applicationFrame.getLog().println(
                         MessageFormat.format(langManager.getString("message.not_an_existing_file"), file.getPath()),
                         ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
                 continue;

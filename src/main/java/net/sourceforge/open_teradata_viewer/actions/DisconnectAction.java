@@ -74,7 +74,7 @@ public class DisconnectAction extends CustomAction implements AncestorListener {
             ApplicationFrame.getInstance().forEachDocument(document -> document.getState().setResultSet(null));
             ApplicationFrame.getInstance().updateTitle();
             Actions.getInstance().validateActions();
-            ApplicationFrame.getInstance().getConsole()
+            ApplicationFrame.getInstance().getLog()
                     .println("disconnected.");
         }
     }

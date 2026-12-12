@@ -30,7 +30,7 @@ import java.util.List;
  * <code>org.h2.command.dml.Explain</code>) returns a single row with a
  * single column named "PLAN", containing the whole plan as one text value
  * with embedded newlines - which this splits into separate lines for the
- * console.
+ * log.
  *
  * @author D. Campione
  *

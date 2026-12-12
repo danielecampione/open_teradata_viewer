@@ -177,7 +177,7 @@ public final class ExceptionDialog {
         Logger.getInstance().warn("Exception notification", t);
         ApplicationFrame
                 .getInstance()
-                .getConsole()
+                .getLog()
                 .println((msg == null ? Utilities.getStackTrace(t) : msg),
                         ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
     }

@@ -346,12 +346,12 @@ public class DefaultDocument implements IDomDoc {
             if (myGraphicViewerSVGVersion > 3D) {
                 ApplicationFrame
                         .getInstance()
-                        .getConsole()
+                        .getLog()
                         .println(
                                 "Warning: attempting to read unknown future version GraphicViewer SVG.");
                 ApplicationFrame
                         .getInstance()
-                        .getConsole()
+                        .getLog()
                         .println(
                                 "This application supports version 3.0 and earlier.");
             }

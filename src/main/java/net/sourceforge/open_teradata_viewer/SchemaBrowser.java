@@ -87,7 +87,7 @@ public class SchemaBrowser extends JTree {
                     addChildren();
                 }
             } catch (Throwable t) {
-                ApplicationFrame.getInstance().getConsole().println(
+                ApplicationFrame.getInstance().getLog().println(
                         t.getMessage(), ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
                 // Locale-independent: this feeds directly into a "HELP
                 // TABLE" statement, so it must not depend on the active UI

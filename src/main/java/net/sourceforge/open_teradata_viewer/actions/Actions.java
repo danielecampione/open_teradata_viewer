@@ -131,7 +131,7 @@ public final class Actions implements ListSelectionListener, TableColumnModelLis
     public static final CustomAction PARAMETER_ASSISTANCE = new ParameterAssistanceAction();
     public static final CustomAction MATCHED_BRACKET_POPUP = new MatchedBracketPopupAction();
     public static final CustomAction FULL_SCREEN = new FullScreenAction();
-    public static final ViewConsoleAction VIEW_CONSOLE = new ViewConsoleAction();
+    public static final ViewLogAction VIEW_LOG = new ViewLogAction();
     public static final CustomAction MOVE_FOCUS_LEFT = new MoveFocusLeftAction();
     public static final CustomAction MOVE_FOCUS_RIGHT = new MoveFocusRightAction();
     public static final CustomAction MOVE_FOCUS_UP = new MoveFocusUpAction();

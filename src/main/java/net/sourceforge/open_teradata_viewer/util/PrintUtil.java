@@ -413,7 +413,7 @@ public abstract class PrintUtil {
             } catch (BadLocationException ble) {
                 ApplicationFrame
                         .getInstance()
-                        .getConsole()
+                        .getLog()
                         .println(
                                 "BadLocationException in print (where there shouldn't be one!): "
                                         + ble,
@@ -488,13 +488,13 @@ public abstract class PrintUtil {
                     } catch (BadLocationException ble) {
                         ApplicationFrame
                                 .getInstance()
-                                .getConsole()
+                                .getLog()
                                 .println(
                                         "BadLocationException in print (a):",
                                         ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
                         ApplicationFrame
                                 .getInstance()
-                                .getConsole()
+                                .getLog()
                                 .println(
                                         "==> currentLineStart: "
                                                 + currentLineStart
@@ -505,7 +505,7 @@ public abstract class PrintUtil {
                                         ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
                         ApplicationFrame
                                 .getInstance()
-                                .getConsole()
+                                .getLog()
                                 .println(
                                         "==> Range: "
                                                 + (currentLineStart + startingOffset)

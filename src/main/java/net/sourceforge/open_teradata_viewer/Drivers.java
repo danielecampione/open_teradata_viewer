@@ -429,7 +429,7 @@ public class Drivers {
             } catch (ClassNotFoundException cnfe) {
                 // Show the detailed message (now including where OTV
                 // looked for the jar) instead of a generic one.
-                ApplicationFrame.getInstance().getConsole().println(cnfe.getMessage(),
+                ApplicationFrame.getInstance().getLog().println(cnfe.getMessage(),
                         ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
 
             }

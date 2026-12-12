@@ -1,4 +1,4 @@
-0.4b (10/12/2026)
+0.4b (12/12/2026)
     - The console is now a docked window. It has a title bar with its name and
       a button that minimizes it to a button at the edge of the window, and a
       tab along the bottom edge of its area. The right mouse button on the

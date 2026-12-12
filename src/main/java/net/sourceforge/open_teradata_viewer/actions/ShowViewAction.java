@@ -63,7 +63,7 @@ public class ShowViewAction extends ShowObjectAction {
     protected void performThreaded(ActionEvent e) throws Exception {
         boolean isConnected = Context.getInstance().getConnectionData() != null;
         if (!isConnected) {
-            ApplicationFrame.getInstance().getConsole().println("NOT connected.",
+            ApplicationFrame.getInstance().getLog().println("NOT connected.",
                     ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
             return;
         }
@@ -76,7 +76,7 @@ public class ShowViewAction extends ShowObjectAction {
         IShowObjectValidationStrategy showObjectValidationStrategy = ShowObjectValidationStrategyFactory
                 .getStrategy(ShowObjectType.VIEW, databaseType);
         if (showObjectValidationStrategy == null) {
-            ApplicationFrame.getInstance().getConsole().println(
+            ApplicationFrame.getInstance().getLog().println(
                     LanguageManager.getInstance().getString("message.action_not_supported_for_database"),
                     ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
             return;

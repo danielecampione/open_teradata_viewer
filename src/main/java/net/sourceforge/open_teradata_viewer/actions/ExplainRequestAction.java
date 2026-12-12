@@ -72,7 +72,7 @@ public class ExplainRequestAction extends CustomAction {
     protected void performThreaded(ActionEvent e) throws Exception {
         boolean isConnected = Context.getInstance().getConnectionData() != null;
         if (!isConnected) {
-            ApplicationFrame.getInstance().getConsole().println("NOT connected.",
+            ApplicationFrame.getInstance().getLog().println("NOT connected.",
                     ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
             return;
         }
@@ -98,7 +98,7 @@ public class ExplainRequestAction extends CustomAction {
         DatabaseType databaseType = ApplicationFrame.getInstance().getDatabaseType();
         final IExplainStrategy explainStrategy = ExplainStrategyFactory.getStrategy(databaseType);
         if (explainStrategy == null) {
-            ApplicationFrame.getInstance().getConsole().println(
+            ApplicationFrame.getInstance().getLog().println(
                     LanguageManager.getInstance().getString("message.action_not_supported_for_database"),
                     ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
             return;
@@ -118,10 +118,10 @@ public class ExplainRequestAction extends CustomAction {
         waitingDialog.setText(LanguageManager.getInstance().getString("message.executing_statement"));
         try {
             List<String> executionPlan = explainStrategy.explain(connection, request);
-            ApplicationFrame.getInstance().getConsole().println(
+            ApplicationFrame.getInstance().getLog().println(
                     Utilities.LINE_SEPARATOR + "\nExplanation\n" + Utilities.LINE_SEPARATOR);
             for (String line : executionPlan) {
-                ApplicationFrame.getInstance().getConsole().println(line);
+                ApplicationFrame.getInstance().getLog().println(line);
             }
         } finally {
             waitingDialog.hide();

@@ -71,7 +71,7 @@ import net.sourceforge.open_teradata_viewer.util.Utilities;
  * @author D. Campione
  *
  */
-public class Console extends JTextPane {
+public class LogPane extends JTextPane {
 
     private static final long serialVersionUID = -6912021687768592375L;
 
@@ -89,7 +89,7 @@ public class Console extends JTextPane {
     BufferedWriter bw;
     int fileIndex;
 
-    public Console(int width, int height, int maxChars) {
+    public LogPane(int width, int height, int maxChars) {
         super();
         setSize(width, height);
         maxCharacters = maxChars;
@@ -128,7 +128,7 @@ public class Console extends JTextPane {
     }
 
     public void print(final String text, final Color foregroundColor) {
-        // Console#print() is called from performThreaded() in virtually
+        // LogPane#print() is called from performThreaded() in virtually
         // every action, which - via ThreadedAction - always runs on a
         // background thread, never the EDT. Every text-component call
         // below is a Swing mutation and must not happen off the EDT, so
@@ -217,7 +217,7 @@ public class Console extends JTextPane {
     }
 
     /**
-     * Removes all the text of the console. The log file is not changed.
+     * Removes all the text of the log. The log file is not changed.
      * <p>
      * This must be called on the event dispatch thread.
      */
@@ -226,7 +226,7 @@ public class Console extends JTextPane {
     }
 
     /**
-     * Copies all the text of the console to the clipboard, whatever is
+     * Copies all the text of the log to the clipboard, whatever is
      * selected. The selection and the part of the text that is shown are not
      * changed.
      * <p>
@@ -244,7 +244,7 @@ public class Console extends JTextPane {
     }
 
     /**
-     * Creates the menu of the console. It is created every time it is shown,
+     * Creates the menu of the log. It is created every time it is shown,
      * so it is always in the language and in the Look and Feel in use.
      *
      * @return The menu.
@@ -258,7 +258,7 @@ public class Console extends JTextPane {
     }
 
     /**
-     * Shows the menu of the console.
+     * Shows the menu of the log.
      *
      * @param e The mouse event that asks for the menu, which is shown where
      *        the mouse is.
@@ -323,13 +323,13 @@ public class Console extends JTextPane {
         return attributes;
     }
 
-    /** @return Whether the text of the console is shown on a dark background. */
+    /** @return Whether the text of the log is shown on a dark background. */
     private boolean isDarkBackground() {
         return LogPalette.isDark(getBackground(), getForeground());
     }
 
     /**
-     * Returns the font of the text of the console: the default monospaced font
+     * Returns the font of the text of the log: the default monospaced font
      * of the editor, in the size that the screen needs.
      */
     private static Font getLogFont() {
@@ -445,17 +445,17 @@ public class Console extends JTextPane {
     }
 
     /**
-     * Refreshes the language for console components.
-     * The console doesn't have many localizable strings, but this method
+     * Refreshes the language of the log.
+     * The log doesn't have many localizable strings, but this method
      * is provided for consistency with other GUI components.
      */
     public void refreshLanguage() {
-        // Console doesn't have many UI strings to localize
+        // The log doesn't have many UI strings to localize
         // This method is here for consistency and future extensions
         repaint();
     }
 
-    /** Shows the menu of the console when the mouse asks for it. */
+    /** Shows the menu of the log when the mouse asks for it. */
     private final class PopupListener extends MouseAdapter {
 
         private void handleMouseEvent(MouseEvent e) {
@@ -478,7 +478,7 @@ public class Console extends JTextPane {
         }
     }
 
-    /** Copies all the text of the console. */
+    /** Copies all the text of the log. */
     private final class CopyAllAction extends AbstractAction {
 
         private static final long serialVersionUID = 3187406615223908861L;
@@ -493,7 +493,7 @@ public class Console extends JTextPane {
         }
     }
 
-    /** Removes all the text of the console. */
+    /** Removes all the text of the log. */
     private final class ClearAllAction extends AbstractAction {
 
         private static final long serialVersionUID = -5274319087746153390L;

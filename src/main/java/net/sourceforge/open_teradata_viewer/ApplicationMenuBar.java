@@ -449,7 +449,7 @@ public class ApplicationMenuBar extends JMenuBar
         radioButtonMenu.setSelected(true);
         menu.add(subMenu2);
         subMenu = createMenu("menu.view.docked_windows");
-        subMenu.add(new JCheckBoxMenuItem(Actions.VIEW_CONSOLE));
+        subMenu.add(new JCheckBoxMenuItem(Actions.VIEW_LOG));
         menu.add(subMenu);
         subMenu = createMenu("menu.view.focus_dockable_windows");
         subMenu.add(createMenuItem(Actions.MOVE_FOCUS_LEFT));

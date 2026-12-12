@@ -263,7 +263,7 @@ public class UpdateChecker implements Runnable {
             } catch (IOException ioe) { // Network, proxy or GitHub API error
                 ApplicationFrame
                         .getInstance()
-                        .getConsole()
+                        .getLog()
                         .println(ioe.getMessage(),
                                 ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
             } finally {
@@ -272,7 +272,7 @@ public class UpdateChecker implements Runnable {
                     String formattedMessage = MessageFormat.format(rawMessage, Config.GITHUB_REPO_URL);
                     ApplicationFrame
                             .getInstance()
-                            .getConsole()
+                            .getLog()
                             .println(
                                     formattedMessage,
                                     ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);

@@ -73,7 +73,7 @@ public class CalculateSHA1ChecksumOfATextAction extends CustomAction {
         ApplicationFrame app = ApplicationFrame.getInstance();
         String selectedText = app.getSelectedText();
         if (selectedText == null) {
-            app.getConsole().println("Select a text to use the SHA1 sum functionality.",
+            app.getLog().println("Select a text to use the SHA1 sum functionality.",
                     ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
             return;
         }

@@ -101,13 +101,13 @@ public class ConnectAction extends CustomAction {
                 while (!connected) {
                     try {
                         ApplicationFrame app = ApplicationFrame.getInstance();
-                        app.getConsole().println(langManager.getString("message.connecting"));
+                        app.getLog().println(langManager.getString("message.connecting"));
                         connectionData.connect();
                         if (connectionData.getConnection() == null) {
                             performThreaded(e);
                             return;
                         }
-                        app.getConsole().println(langManager.getString("message.connected"));
+                        app.getLog().println(langManager.getString("message.connected"));
 
                         // The database type is the one recorded on the connection itself
                         // (set when it was created/edited - see newConnectionWizard()).

@@ -246,7 +246,7 @@ public class Utilities {
             try {
                 sw.close();
             } catch (IOException ioe) {
-                ApplicationFrame.getInstance().getConsole().println("Unexpected error closing StringWriter.",
+                ApplicationFrame.getInstance().getLog().println("Unexpected error closing StringWriter.",
                         ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
             }
         }
@@ -495,7 +495,7 @@ public class Utilities {
         try {
             Thread.sleep(millis);
         } catch (InterruptedException ie) {
-            ApplicationFrame.getInstance().getConsole().println(ie.getMessage(),
+            ApplicationFrame.getInstance().getLog().println(ie.getMessage(),
                     ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
         }
     }
@@ -544,14 +544,14 @@ public class Utilities {
             int maxLength = getMaxIdentifierLength(databaseType);
             if (maxLength > 0 && text.substring(lastTokenIndex == -1 ? 0 : lastTokenIndex + 1,
                     text.length()).length() > maxLength) {
-                ApplicationFrame.getInstance().getConsole().println(
+                ApplicationFrame.getInstance().getLog().println(
                         "An object name must be from 1 to " + maxLength + " characters long.",
                         ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
                 return false;
             }
             for (int i = 0; i < text.length(); i++) {
                 if (!TERADATA_LEGAL_CHAR_SET.contains(text.charAt(i))) {
-                    ApplicationFrame.getInstance().getConsole().println(
+                    ApplicationFrame.getInstance().getLog().println(
                             "You're trying to perform a SQL command using an illegal character.",
                             ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
                     return false;
@@ -561,7 +561,7 @@ public class Utilities {
             if (reservedWords != null) {
                 for (int i = 0; i < reservedWords.size(); i++) {
                     if (text.equalsIgnoreCase(reservedWords.get(i))) {
-                        ApplicationFrame.getInstance().getConsole().println(
+                        ApplicationFrame.getInstance().getLog().println(
                                 "You're trying to perform a SQL command using a "
                                         + getDatabaseTypeDisplayName(databaseType) + " reserved word: \""
                                         + reservedWords.get(i) + "\".",
@@ -572,7 +572,7 @@ public class Utilities {
             }
             try {
                 Double.parseDouble(text);
-                ApplicationFrame.getInstance().getConsole().println(
+                ApplicationFrame.getInstance().getLog().println(
                         "An object name cannot be a number.",
                         ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
                 return false;
@@ -585,11 +585,11 @@ public class Utilities {
 
     /**
      * Returns the display name used to identify {@code databaseType} in the
-     * console warnings printed by {@link #canBeAValidObjectName(String)},
+     * log warnings printed by {@link #canBeAValidObjectName(String)},
      * matching the labels already used for this same purpose in the "New
      * Connection" wizard (see the <code>database.*</code> keys in
      * <code>messages.properties</code>). This message is not itself
-     * localized - like the other console warnings in this method - so the
+     * localized - like the other log warnings in this method - so the
      * name is hardcoded here rather than looked up through
      * {@code LanguageManager}.
      *

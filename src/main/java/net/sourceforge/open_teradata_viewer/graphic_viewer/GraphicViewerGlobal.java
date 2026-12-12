@@ -41,7 +41,7 @@ public class GraphicViewerGlobal {
     private static Graphics2D myGraphics2D = null;
 
     public static void TRACE(String s) {
-        ApplicationFrame.getInstance().getConsole()
+        ApplicationFrame.getInstance().getLog()
                 .print(s, ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
     }
 

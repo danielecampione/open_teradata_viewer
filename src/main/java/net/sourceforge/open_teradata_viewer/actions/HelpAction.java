@@ -95,7 +95,7 @@ public class HelpAction extends CustomAction {
 
         } catch (IOException ioe) {
             String errorMsg = "Unable to start the Help module.";
-            ApplicationFrame.getInstance().getConsole().println(errorMsg,
+            ApplicationFrame.getInstance().getLog().println(errorMsg,
                     ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
             UISupport.getDialogs().showErrorMessage(errorMsg + "\n" + ioe.getMessage());
         }

@@ -237,7 +237,7 @@ public class HelpViewerWindow extends JFrame {
         } catch (MalformedURLException murle) {
             String msg = file.getAbsolutePath();
             String errorMsg = "Load help file not found.\n" + msg;
-            ApplicationFrame.getInstance().getConsole().println(errorMsg,
+            ApplicationFrame.getInstance().getLog().println(errorMsg,
                     ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
             UISupport.getDialogs().showErrorMessage(errorMsg);
         }
@@ -251,7 +251,7 @@ public class HelpViewerWindow extends JFrame {
         } catch (MalformedURLException murle) {
             String msg = file.getAbsolutePath();
             String errorMsg = "Load license file not found." + msg;
-            ApplicationFrame.getInstance().getConsole().println(errorMsg,
+            ApplicationFrame.getInstance().getLog().println(errorMsg,
                     ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
             UISupport.getDialogs().showErrorMessage(errorMsg);
         }
@@ -265,7 +265,7 @@ public class HelpViewerWindow extends JFrame {
         } catch (MalformedURLException murle) {
             String msg = file.getAbsolutePath();
             String errorMsg = "Load change log file not found.\n" + msg;
-            ApplicationFrame.getInstance().getConsole().println(errorMsg,
+            ApplicationFrame.getInstance().getLog().println(errorMsg,
                     ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
             UISupport.getDialogs().showErrorMessage(errorMsg);
         }
@@ -281,7 +281,7 @@ public class HelpViewerWindow extends JFrame {
             String msg = file.getAbsolutePath();
             String errorMsg = "Load Groovy macros file not found.\n{0}";
             errorMsg = MessageFormat.format(errorMsg, msg);
-            ApplicationFrame.getInstance().getConsole().println(errorMsg,
+            ApplicationFrame.getInstance().getLog().println(errorMsg,
                     ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
             UISupport.getDialogs().showErrorMessage(errorMsg);
         }
@@ -295,7 +295,7 @@ public class HelpViewerWindow extends JFrame {
             String msg = file.getAbsolutePath();
             String errorMsg = "Load JavaScript macros file not found.\n{0}";
             errorMsg = MessageFormat.format(errorMsg, msg);
-            ApplicationFrame.getInstance().getConsole().println(errorMsg,
+            ApplicationFrame.getInstance().getLog().println(errorMsg,
                     ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
             UISupport.getDialogs().showErrorMessage(errorMsg);
         }
@@ -310,7 +310,7 @@ public class HelpViewerWindow extends JFrame {
             String msg = file.getAbsolutePath();
             String errorMsg = "Load FAQ file not found.\n{0}";
             errorMsg = MessageFormat.format(errorMsg, msg);
-            ApplicationFrame.getInstance().getConsole().println(errorMsg,
+            ApplicationFrame.getInstance().getLog().println(errorMsg,
                     ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
             UISupport.getDialogs().showErrorMessage(errorMsg);
         }
@@ -419,7 +419,7 @@ public class HelpViewerWindow extends JFrame {
                 }
             } catch (IOException ioe) {
                 String errorMsg = "Error: congen.";
-                ApplicationFrame.getInstance().getConsole().println(errorMsg,
+                ApplicationFrame.getInstance().getLog().println(errorMsg,
                         ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
                 UISupport.getDialogs().showErrorMessage(errorMsg);
             }

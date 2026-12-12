@@ -27,27 +27,27 @@ import net.sourceforge.open_teradata_viewer.dockablewindows.DockableWindow;
 import net.sourceforge.open_teradata_viewer.i18n.LanguageManager;
 
 /**
- * The window that shows the {@link Console}. It is docked at the bottom of the
+ * The window that shows the {@link LogPane}. It is docked at the bottom of the
  * main window unless the user moves it.
  *
  * @author D. Campione
  *
  */
-public class ConsoleWindow extends DockableWindow {
+public class LogWindow extends DockableWindow {
 
     private static final long serialVersionUID = -2874019356820471953L;
 
     /** The identifier of the window, the one its position is kept under. */
-    public static final String ID = "console";
+    public static final String ID = "log";
 
     private static final String TITLE_KEY = "console.window_title";
 
-    public ConsoleWindow(Console console) {
+    public LogWindow(LogPane log) {
         super(ID, LanguageManager.getInstance().getString(TITLE_KEY), new BorderLayout());
         setIcon(ImageManager.getImage("/icons/console.png"));
         setPosition(DockPosition.BOTTOM);
-        add(new JScrollPane(console), BorderLayout.CENTER);
-        setPrimaryComponent(console);
+        add(new JScrollPane(log), BorderLayout.CENTER);
+        setPrimaryComponent(log);
     }
 
     /** Shows the name of the window in the language that is in use. */

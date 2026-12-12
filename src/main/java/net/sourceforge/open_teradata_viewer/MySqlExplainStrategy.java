@@ -33,7 +33,7 @@ import java.util.List;
  * (MySQL 8.0.16+) is the closest match: it returns the plan as a single,
  * human-readable, indented text column - the whole plan typically comes
  * back as one row whose value contains embedded newlines, which this
- * splits into separate lines for the console.<p/>
+ * splits into separate lines for the log.<p/>
  *
  * On MySQL versions older than 8.0.16, <code>FORMAT=TREE</code> is not
  * recognized and this fails with a clear syntax error from the server

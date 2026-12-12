@@ -130,7 +130,7 @@ public class PluginFactory {
                 ZipEntry xmlDescriptor = this
                         .getPluginPathFileDescriptor(pluginsPath + jar[i]);
                 if (xmlDescriptor != null) {
-                    ApplicationFrame.getInstance().getConsole()
+                    ApplicationFrame.getInstance().getLog()
                             .println("Loading " + jar[i] + "..");
                     InputStream inputStream = jarFile
                             .getInputStream(xmlDescriptor);
@@ -144,7 +144,7 @@ public class PluginFactory {
                     } catch (Exception e) {
                         ApplicationFrame
                                 .getInstance()
-                                .getConsole()
+                                .getLog()
                                 .println(
                                         "    Warning: There are not entry tags in descriptor.xml",
                                         ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
@@ -153,7 +153,7 @@ public class PluginFactory {
                     if (entryTags.getLength() == 0) {
                         ApplicationFrame
                                 .getInstance()
-                                .getConsole()
+                                .getLog()
                                 .println(
                                         "    Warning: There are not entry tags in descriptor.xml",
                                         ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
@@ -170,13 +170,13 @@ public class PluginFactory {
                         } catch (Exception e) {
                             ApplicationFrame
                                     .getInstance()
-                                    .getConsole()
+                                    .getLog()
                                     .println(
                                             "    Warning: name tag not present.",
                                             ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
                             ApplicationFrame
                                     .getInstance()
-                                    .getConsole()
+                                    .getLog()
                                     .println(
                                             "    It is not possibile to load this Entry Point.",
                                             ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
@@ -189,13 +189,13 @@ public class PluginFactory {
                         } catch (Exception e) {
                             ApplicationFrame
                                     .getInstance()
-                                    .getConsole()
+                                    .getLog()
                                     .println(
                                             "    Warning: main tag not present.",
                                             ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
                             ApplicationFrame
                                     .getInstance()
-                                    .getConsole()
+                                    .getLog()
                                     .println(
                                             "    It is not possibile to load this Entry Point.",
                                             ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
@@ -208,7 +208,7 @@ public class PluginFactory {
                         } catch (Exception e) {
                             ApplicationFrame
                                     .getInstance()
-                                    .getConsole()
+                                    .getLog()
                                     .println(
                                             "    author tag not present.",
                                             ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
@@ -220,7 +220,7 @@ public class PluginFactory {
                         } catch (Exception e) {
                             ApplicationFrame
                                     .getInstance()
-                                    .getConsole()
+                                    .getLog()
                                     .println(
                                             "    description tag not present.",
                                             ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);

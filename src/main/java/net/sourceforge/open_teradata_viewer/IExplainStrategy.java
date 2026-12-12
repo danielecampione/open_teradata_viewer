@@ -35,7 +35,7 @@ public interface IExplainStrategy {
 
     /**
      * @return The execution plan, one line per result row - already
-     *         trimmed, ready to be printed to the console.
+     *         trimmed, ready to be printed to the log.
      */
     List<String> explain(Connection connection, String sqlToExplain) throws SQLException;
 

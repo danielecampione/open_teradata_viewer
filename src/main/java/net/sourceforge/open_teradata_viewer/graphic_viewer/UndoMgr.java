@@ -50,7 +50,7 @@ public class UndoMgr extends GraphicViewerUndoManager {
         boolean outer = (getTransactionLevel() == 1);
         super.endTransaction(pname);
         if (outer) {
-            ApplicationFrame.getInstance().getConsole()
+            ApplicationFrame.getInstance().getLog()
                     .println("  ended: " + pname);
         }
     }
@@ -106,19 +106,19 @@ public class UndoMgr extends GraphicViewerUndoManager {
         if (edit.getHint() == GraphicViewerDocumentEvent.INSERTED) {
             ApplicationFrame
                     .getInstance()
-                    .getConsole()
+                    .getLog()
                     .println(
                             getLogPrefix() + "inserted " + ID(edit.getObject()));
         } else if (edit.getHint() == GraphicViewerDocumentEvent.REMOVED) {
             ApplicationFrame
                     .getInstance()
-                    .getConsole()
+                    .getLog()
                     .println(getLogPrefix() + "removed " + ID(edit.getObject()));
         } else if (edit.getHint() == GraphicViewerDocumentEvent.CHANGED) {
             if (edit.getFlags() == GraphicViewerLink.ChangedFromPort) {
                 ApplicationFrame
                         .getInstance()
-                        .getConsole()
+                        .getLog()
                         .println(
                                 getLogPrefix()
                                         + "changed link's From port from: "
@@ -127,7 +127,7 @@ public class UndoMgr extends GraphicViewerUndoManager {
             } else if (edit.getFlags() == GraphicViewerLink.ChangedToPort) {
                 ApplicationFrame
                         .getInstance()
-                        .getConsole()
+                        .getLog()
                         .println(
                                 getLogPrefix()
                                         + "changed link's To port from: "
@@ -137,7 +137,7 @@ public class UndoMgr extends GraphicViewerUndoManager {
                     && edit.getObject() instanceof GraphicViewerNode) {
                 ApplicationFrame
                         .getInstance()
-                        .getConsole()
+                        .getLog()
                         .println(
                                 getLogPrefix()
                                         + "changed BoundingRect from: "

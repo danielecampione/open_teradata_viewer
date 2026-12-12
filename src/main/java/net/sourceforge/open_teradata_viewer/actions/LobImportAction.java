@@ -56,7 +56,7 @@ public class LobImportAction extends CustomAction {
         boolean hasResultSet = isConnected && Context.getInstance().getResultSet() != null;
         boolean isLobSelected = hasResultSet && ResultSetTable.isLob(ResultSetTable.getInstance().getSelectedColumn());
         if (!isLobSelected) {
-            ApplicationFrame.getInstance().getConsole().println("The field is NOT a Lob.",
+            ApplicationFrame.getInstance().getLog().println("The field is NOT a Lob.",
                     ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
             return;
         }

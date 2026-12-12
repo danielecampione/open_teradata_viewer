@@ -165,11 +165,11 @@ public class ApplicationFrame extends JFrame implements SyntaxConstants, SearchL
     /** Shared variable used by LookAndFeelAction and ApplicationMenuBar. */
     public static final String LAF_MENU_LABEL = "Look & Feel";
 
-    /** The output console. */
-    private Console console;
+    /** The log of the application. */
+    private LogPane log;
 
-    /** The window that shows the output console. */
-    private ConsoleWindow consoleWindow;
+    /** The window that shows the log. */
+    private LogWindow logWindow;
 
     /** The panel that holds the main content and the windows docked around it. */
     private DockableWindowPanel dockableWindowPanel;
@@ -267,9 +267,9 @@ public class ApplicationFrame extends JFrame implements SyntaxConstants, SearchL
             // but wasn't found. Previously this was silently swallowed
             // by the catch-all below, leaving no clue until a later,
             // seemingly unrelated "No suitable driver" error when
-            // actually connecting - surface it in the console instead,
+            // actually connecting - surface it in the log instead,
             // exactly as editDrivers() already does for the same case.
-            getConsole().println(cnfe.getMessage(), WARNING_FOREGROUND_COLOR_LOG);
+            getLog().println(cnfe.getMessage(), WARNING_FOREGROUND_COLOR_LOG);
         } catch (Exception e) {
             ExceptionDialog.ignoreException(e);
         }
@@ -635,8 +635,8 @@ public class ApplicationFrame extends JFrame implements SyntaxConstants, SearchL
 
         deleteHelpFiles();
         try {
-            if (getConsole().bw != null) {
-                getConsole().bw.close();
+            if (getLog().bw != null) {
+                getLog().bw.close();
             }
         } catch (IOException ioe) {
             ExceptionDialog.ignoreException(ioe);
@@ -708,7 +708,7 @@ public class ApplicationFrame extends JFrame implements SyntaxConstants, SearchL
     public void showHideObjectChooser() {
         boolean isConnected = Context.getInstance().getConnectionData() != null;
         if (!isConnected) {
-            getConsole().println("Connect to a Teradata database to use the Schema Browser functionality.",
+            getLog().println("Connect to a Teradata database to use the Schema Browser functionality.",
                     WARNING_FOREGROUND_COLOR_LOG);
             splitPane.setRightComponent(null);
             splitPane.setDividerSize(0);
@@ -1813,14 +1813,14 @@ public class ApplicationFrame extends JFrame implements SyntaxConstants, SearchL
         setJMenuBar(this.menubar);
     }
 
-    /** @return The output console. */
-    public Console getConsole() {
-        return console;
+    /** @return The log of the application. */
+    public LogPane getLog() {
+        return log;
     }
 
-    /** @return The window that shows the output console. */
-    public ConsoleWindow getConsoleWindow() {
-        return consoleWindow;
+    /** @return The window that shows the log. */
+    public LogWindow getLogWindow() {
+        return logWindow;
     }
 
     /** @return The panel that holds the main content and the docked windows. */
@@ -1828,9 +1828,9 @@ public class ApplicationFrame extends JFrame implements SyntaxConstants, SearchL
         return dockableWindowPanel;
     }
 
-    /** @param console The output console to set. */
-    private void setConsole(Console console) {
-        this.console = console;
+    /** @param log The log of the application to set. */
+    private void setLog(LogPane log) {
+        this.log = log;
     }
 
     /** @return The goto dialog. */
@@ -2378,12 +2378,12 @@ public class ApplicationFrame extends JFrame implements SyntaxConstants, SearchL
             menubar.refreshAllComponents();
         }
 
-        // Update the console and the texts of the docked windows
-        if (console != null) {
-            console.refreshLanguage();
+        // Update the log and the texts of the docked windows
+        if (log != null) {
+            log.refreshLanguage();
         }
-        if (consoleWindow != null) {
-            consoleWindow.refreshLanguage();
+        if (logWindow != null) {
+            logWindow.refreshLanguage();
         }
         if (dockableWindowPanel != null) {
             dockableWindowPanel.refreshLanguage();
@@ -2552,25 +2552,25 @@ public class ApplicationFrame extends JFrame implements SyntaxConstants, SearchL
                 }
             });
 
-            // Create the console and configure it
+            // Create the log and configure it
             splashScreen.updateStatus(langManager.getString("splash.console"), 45);
-            setConsole(new Console(5, 30, MAX_CHARACTERS_LOG));
-            getConsole().setEditable(true);
-            getConsole().setCaretPosition(getConsole().getDocument().getLength());
-            DefaultCaret caret = (DefaultCaret) getConsole().getCaret();
+            setLog(new LogPane(5, 30, MAX_CHARACTERS_LOG));
+            getLog().setEditable(true);
+            getLog().setCaretPosition(getLog().getDocument().getLength());
+            DefaultCaret caret = (DefaultCaret) getLog().getCaret();
             caret.setUpdatePolicy(DefaultCaret.ALWAYS_UPDATE);
-            consoleWindow = new ConsoleWindow(getConsole());
-            consoleWindow.setActive(true);
+            logWindow = new LogWindow(getLog());
+            logWindow.setActive(true);
 
             splashScreen.updateStatus(langManager.getString("splash.work_panels"), 50);
             dockableWindowPanel = new DockableWindowPanel();
             dockableWindowPanel.setContentPanel(globalPanel);
             getContentPane().add(dockableWindowPanel, BorderLayout.CENTER);
-            dockableWindowPanel.addDockableWindow(consoleWindow);
+            dockableWindowPanel.addDockableWindow(logWindow);
             // The windows are where the user left them, and the command that
-            // shows or hides the console starts from what is shown now
+            // shows or hides the log starts from what is shown now
             restoreDockedWindows();
-            Actions.VIEW_CONSOLE.setConsoleWindow(consoleWindow);
+            Actions.VIEW_LOG.setLogWindow(logWindow);
 
             splashScreen.updateStatus(langManager.getString("splash.graphic_viewer"), 60);
             graphicViewer = new GraphicViewer();

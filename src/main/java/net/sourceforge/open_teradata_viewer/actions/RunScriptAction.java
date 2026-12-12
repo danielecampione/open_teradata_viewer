@@ -62,7 +62,7 @@ public class RunScriptAction extends CustomAction {
         String text = ApplicationFrame.getInstance().getTextComponent().getText();
         boolean isConnected = Context.getInstance().getConnectionData() != null;
         if (!isConnected) {
-            ApplicationFrame.getInstance().getConsole().println("NOT connected.",
+            ApplicationFrame.getInstance().getLog().println("NOT connected.",
                     ApplicationFrame.WARNING_FOREGROUND_COLOR_LOG);
             return;
         }

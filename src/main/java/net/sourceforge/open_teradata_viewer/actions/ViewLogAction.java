@@ -20,22 +20,22 @@ package net.sourceforge.open_teradata_viewer.actions;
 
 import java.awt.event.ActionEvent;
 
-import net.sourceforge.open_teradata_viewer.ConsoleWindow;
+import net.sourceforge.open_teradata_viewer.LogWindow;
 import net.sourceforge.open_teradata_viewer.i18n.LanguageManager;
 
 /**
- * Shows or hides the console window.
+ * Shows or hides the log window.
  *
  * @author D. Campione
  *
  */
-public class ViewConsoleAction extends CustomAction {
+public class ViewLogAction extends CustomAction {
 
     private static final long serialVersionUID = 4318076295184012736L;
 
-    private ConsoleWindow consoleWindow;
+    private LogWindow logWindow;
 
-    public ViewConsoleAction() {
+    public ViewLogAction() {
         super(LanguageManager.getInstance().getString("menu.view.console"));
         setEnabled(true);
         putValue(SELECTED_KEY, Boolean.TRUE);
@@ -51,13 +51,13 @@ public class ViewConsoleAction extends CustomAction {
      * action (shown by the check box of the menu) follows the window, that
      * can also be closed from its own menu.
      *
-     * @param consoleWindow The console window.
+     * @param logWindow The log window.
      */
-    public void setConsoleWindow(ConsoleWindow consoleWindow) {
-        this.consoleWindow = consoleWindow;
-        putValue(SELECTED_KEY, consoleWindow.isActive());
-        consoleWindow.addPropertyChangeListener(ConsoleWindow.ACTIVE_PROPERTY, e -> {
-            putValue(SELECTED_KEY, consoleWindow.isActive());
+    public void setLogWindow(LogWindow logWindow) {
+        this.logWindow = logWindow;
+        putValue(SELECTED_KEY, logWindow.isActive());
+        logWindow.addPropertyChangeListener(LogWindow.ACTIVE_PROPERTY, e -> {
+            putValue(SELECTED_KEY, logWindow.isActive());
         });
     }
 
@@ -66,8 +66,8 @@ public class ViewConsoleAction extends CustomAction {
         // Showing or hiding a window is a quick change of the interface, so
         // it is done at once and not by a thread that may be waiting for
         // another action
-        if (consoleWindow != null) {
-            consoleWindow.setActive(!consoleWindow.isActive());
+        if (logWindow != null) {
+            logWindow.setActive(!logWindow.isActive());
         }
     }
 
