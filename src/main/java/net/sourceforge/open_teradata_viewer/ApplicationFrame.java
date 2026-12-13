@@ -113,6 +113,7 @@ import net.sourceforge.open_teradata_viewer.actions.Actions;
 import net.sourceforge.open_teradata_viewer.actions.SchemaBrowserAction;
 import net.sourceforge.open_teradata_viewer.actions.ThemeAction;
 import net.sourceforge.open_teradata_viewer.actions.ToggleSpellCheckingAction;
+import net.sourceforge.open_teradata_viewer.console.ConsoleWindow;
 import net.sourceforge.open_teradata_viewer.dockablewindows.DockLayoutSettings;
 import net.sourceforge.open_teradata_viewer.dockablewindows.DockableWindowPanel;
 import net.sourceforge.open_teradata_viewer.editor.DocumentTabs;
@@ -170,6 +171,9 @@ public class ApplicationFrame extends JFrame implements SyntaxConstants, SearchL
 
     /** The window that shows the log. */
     private LogWindow logWindow;
+
+    /** The window that holds the shell. */
+    private ConsoleWindow consoleWindow;
 
     /** The panel that holds the main content and the windows docked around it. */
     private DockableWindowPanel dockableWindowPanel;
@@ -1823,6 +1827,11 @@ public class ApplicationFrame extends JFrame implements SyntaxConstants, SearchL
         return logWindow;
     }
 
+    /** @return The window that holds the shell. */
+    public ConsoleWindow getConsoleWindow() {
+        return consoleWindow;
+    }
+
     /** @return The panel that holds the main content and the docked windows. */
     public DockableWindowPanel getDockableWindowPanel() {
         return dockableWindowPanel;
@@ -2385,6 +2394,9 @@ public class ApplicationFrame extends JFrame implements SyntaxConstants, SearchL
         if (logWindow != null) {
             logWindow.refreshLanguage();
         }
+        if (consoleWindow != null) {
+            consoleWindow.refreshLanguage();
+        }
         if (dockableWindowPanel != null) {
             dockableWindowPanel.refreshLanguage();
         }
@@ -2561,16 +2573,20 @@ public class ApplicationFrame extends JFrame implements SyntaxConstants, SearchL
             caret.setUpdatePolicy(DefaultCaret.ALWAYS_UPDATE);
             logWindow = new LogWindow(getLog());
             logWindow.setActive(true);
+            // The console is hidden until the user shows it
+            consoleWindow = new ConsoleWindow();
 
             splashScreen.updateStatus(langManager.getString("splash.work_panels"), 50);
             dockableWindowPanel = new DockableWindowPanel();
             dockableWindowPanel.setContentPanel(globalPanel);
             getContentPane().add(dockableWindowPanel, BorderLayout.CENTER);
             dockableWindowPanel.addDockableWindow(logWindow);
-            // The windows are where the user left them, and the command that
-            // shows or hides the log starts from what is shown now
+            dockableWindowPanel.addDockableWindow(consoleWindow);
+            // The windows are where the user left them, and the commands that
+            // show or hide them start from what is shown now
             restoreDockedWindows();
             Actions.VIEW_LOG.setLogWindow(logWindow);
+            Actions.VIEW_CONSOLE.setConsoleWindow(consoleWindow);
 
             splashScreen.updateStatus(langManager.getString("splash.graphic_viewer"), 60);
             graphicViewer = new GraphicViewer();

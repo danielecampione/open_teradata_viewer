@@ -28,13 +28,16 @@ import java.awt.Graphics2D;
 import java.awt.GridLayout;
 import java.awt.Toolkit;
 import java.awt.event.ActionListener;
+import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.util.Locale;
 import java.util.Map;
 
 import javax.swing.BorderFactory;
+import javax.swing.InputMap;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTable;
@@ -530,6 +533,24 @@ public class UIUtil {
      */
     public static final boolean isLightForeground(Color fg) {
         return fg.getRed() > 0xa0 && fg.getGreen() > 0xa0 && fg.getBlue() > 0xa0;
+    }
+
+    /**
+     * Removes the key bindings of a component that prevent Ctrl+PageUp and
+     * Ctrl+PageDown from being used for cycling through the active documents:
+     * a scroll pane uses them to scroll horizontally, and takes them before
+     * the menu does.
+     *
+     * @param c The component to modify.
+     */
+    public static void removeTabbedPaneFocusTraversalKeyBindings(JComponent c) {
+        InputMap im = c.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT);
+        im.put(KeyStroke.getKeyStroke(KeyEvent.VK_PAGE_DOWN, InputEvent.CTRL_DOWN_MASK), "nothing");
+        im.put(KeyStroke.getKeyStroke(KeyEvent.VK_PAGE_UP, InputEvent.CTRL_DOWN_MASK), "nothing");
+
+        im = c.getInputMap();
+        im.put(KeyStroke.getKeyStroke(KeyEvent.VK_PAGE_DOWN, InputEvent.CTRL_DOWN_MASK), "nothing");
+        im.put(KeyStroke.getKeyStroke(KeyEvent.VK_PAGE_UP, InputEvent.CTRL_DOWN_MASK), "nothing");
     }
 
     /**

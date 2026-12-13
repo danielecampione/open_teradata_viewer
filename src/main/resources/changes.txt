@@ -1,46 +1,65 @@
-0.4b (12/12/2026)
-    - The console is now a docked window. It has a title bar with its name and
-      a button that minimizes it to a button at the edge of the window, and a
-      tab along the bottom edge of its area. The right mouse button on the
-      tab, on the title bar or on the button of the minimized console opens a
-      menu to move the console to the left, to the right, to the top or to the
-      bottom of the main window, or to a window of its own, and to close it.
-      In a window of its own the console has the same title bar: the right
-      mouse button opens the same menu, and its button shows the places where
-      the console can be docked again. The windows docked at the same side
-      share an area, one tab each, and a divider that can be dragged to change
-      the size of the area; the size is kept when the main window is resized
-      and when the console is minimized and shown again. The View menu has a
-      new submenu, "Docked windows", with the command that shows or hides the
-      console, and another one, "Dockable window group", whose four commands
-      (Ctrl+Alt+Left, Ctrl+Alt+Right, Ctrl+Alt+Up and Ctrl+Alt+Down) move the
-      focus to the windows docked at the left, at the right, above or below
-      the focused component, and back to the editor; an area that is minimized
-      is expanded first. The console comes back as it was left: when the
-      application is closed, whether the console is shown, the side where it
-      is docked, whether that side is minimized and the size of its area are
-      saved, and so are the place and the size of its window if it is in a
-      window of its own, which is shown together with the main window and, if
-      its place is not on any screen anymore (a monitor may have been
-      disconnected), next to it. The text of the console is in the default
-      monospaced font of the editor, with tab stops every four characters, and
-      the colors of its normal messages and of its warnings are chosen to be
-      readable on the background of the Look and Feel in use, light or dark:
-      they change with it, text already written included, and the warnings are
-      now colored with the Radiance skins too. The right mouse button on the
-      text of the console opens a menu with two commands: Copy All copies all
-      the text to the clipboard, whatever is selected, and Clear All removes
-      all the text from the console, but not from its log file. Apart from
-      that, what the console shows and its log file are not changed.
+0.4b (13/12/2026)
+    - The log of the application, previously called console, is now a docked
+      window. It has a title bar with its name and a button that minimizes it
+      to a button at the edge of the window, and a tab along the bottom edge
+      of its area. The right mouse button on the tab, on the title bar or on
+      the button of the minimized log opens a menu to move the log to the
+      left, to the right, to the top or to the bottom of the main window, or
+      to a window of its own, and to close it. In a window of its own the log
+      has the same title bar: the right mouse button opens the same menu, and
+      its button shows the places where the log can be docked again. The
+      windows docked at the same side share an area, one tab each, and a
+      divider that can be dragged to change the size of the area; the size is
+      kept when the main window is resized and when the log is minimized and
+      shown again. The View menu has a new submenu, "Docked windows", with the
+      commands that show or hide the console and the log, and another one,
+      "Dockable window group", whose four commands (Ctrl+Alt+Left,
+      Ctrl+Alt+Right, Ctrl+Alt+Up and Ctrl+Alt+Down) move the focus to the
+      windows docked at the left, at the right, above or below the focused
+      component, and back to the editor; an area that is minimized is expanded
+      first. The log comes back as it was left: when the application is
+      closed, whether the log is shown, the side where it is docked, whether
+      that side is minimized and the size of its area are saved, and so are
+      the place and the size of its window if it is in a window of its own,
+      which is shown together with the main window and, if its place is not on
+      any screen anymore (a monitor may have been disconnected), next to it.
+      The text of the log is in the default monospaced font of the editor,
+      with tab stops every four characters, and the colors of its normal
+      messages and of its warnings are chosen to be readable on the background
+      of the Look and Feel in use, light or dark: they change with it, text
+      already written included, and the warnings are now colored with the
+      Radiance skins too. The right mouse button on the text of the log opens
+      a menu with two commands: Copy All copies all the text to the clipboard,
+      whatever is selected, and Clear All removes all the text from the log,
+      but not from the log file. Apart from that, what the log shows and the
+      log file are not changed.
     - The eighteen interface strings added with the docked windows and the
       console (the "Docked windows" submenu of the View menu, with the command
       that shows the console and the commands that move the focus to the
       docked windows, the name of the console, the minimize button of its
       title bar, the menu that moves or closes it and the two commands of the
-      menu of the console log) are now translated into the 20 languages that
-      did not have them.
+      menu of the log) are now translated into the 20 languages that did not
+      have them.
     - Fixed a typo in the German name of the "Show description window"
       command.
+    - Added the Console, a docked window next to the log that is hidden until
+      it is shown with View > Docked windows > Console. It has a shell to run
+      commands of the operating system without leaving the application: they
+      are typed after a prompt that shows the current directory, and are run
+      in that directory by the system shell (/bin/sh, or cmd.exe on Windows).
+      What they write is shown in the colors of the Look and Feel in use, one
+      for the normal output and another one for the errors, and what is typed
+      is highlighted like a shell script with the colors of the editor. The
+      Stop button of its toolbar stops the command that is running and the
+      programs that it started. Some commands are part of the Console: cd
+      (also with "-" and "~", and with a drive letter on Windows), pwd, clear
+      and cls, edit and open, that open a file in the editor, and $list, that
+      lists them. The Tab key completes the name of a file or a directory, or
+      lists the possible ones, and the up and down arrow keys recall the
+      commands typed before. The right mouse button on its text opens a menu
+      with the commands Copy All and Clear All. Like the log, the Console can
+      be moved, minimized or shown in a window of its own, and it comes back
+      as it was left.
 
 0.4a (02/12/2026)
     - Added Hungarian (hu) language support to the UI internationalization.

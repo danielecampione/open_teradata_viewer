@@ -40,11 +40,11 @@ public class LogWindow extends DockableWindow {
     /** The identifier of the window, the one its position is kept under. */
     public static final String ID = "log";
 
-    private static final String TITLE_KEY = "console.window_title";
+    private static final String TITLE_KEY = "log.window_title";
 
     public LogWindow(LogPane log) {
         super(ID, LanguageManager.getInstance().getString(TITLE_KEY), new BorderLayout());
-        setIcon(ImageManager.getImage("/icons/console.png"));
+        setIcon(ImageManager.getImage("/icons/log.png"));
         setPosition(DockPosition.BOTTOM);
         add(new JScrollPane(log), BorderLayout.CENTER);
         setPrimaryComponent(log);

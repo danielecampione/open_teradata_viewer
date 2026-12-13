@@ -36,13 +36,13 @@ public class ViewLogAction extends CustomAction {
     private LogWindow logWindow;
 
     public ViewLogAction() {
-        super(LanguageManager.getInstance().getString("menu.view.console"));
+        super(LanguageManager.getInstance().getString("menu.view.log"));
         setEnabled(true);
         putValue(SELECTED_KEY, Boolean.TRUE);
 
         // Add language change listener to update the action name when language changes
         LanguageManager.getInstance().addLanguageChangeListener((newLocale, newBundle) -> {
-            putValue(NAME, newBundle.getString("menu.view.console"));
+            putValue(NAME, newBundle.getString("menu.view.log"));
         });
     }
 

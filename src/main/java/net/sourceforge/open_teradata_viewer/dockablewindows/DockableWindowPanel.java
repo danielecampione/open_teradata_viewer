@@ -104,6 +104,24 @@ public class DockableWindowPanel extends JPanel implements PropertyChangeListene
     }
 
     /**
+     * Updates the windows that are not shown too. They are not reached when the
+     * Look and Feel changes, as they are not in the window, and would come
+     * back with the previous one.
+     */
+    @Override
+    public void updateUI() {
+        super.updateUI();
+        // The list is not there yet while the panel is being built
+        if (windows != null) {
+            for (DockableWindow window : windows) {
+                if (!window.isDisplayable()) {
+                    SwingUtilities.updateComponentTreeUI(window);
+                }
+            }
+        }
+    }
+
+    /**
      * Sets the main content, the one that the windows are docked around.
      *
      * @param content The component.
