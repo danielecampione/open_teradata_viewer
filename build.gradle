@@ -129,6 +129,16 @@ dependencies {
     // Gradle does not resolve, so nothing else is pulled in transitively.
     implementation 'org.codehaus.groovy:groovy:3.0.25'
     implementation 'org.codehaus.groovy:groovy-jsr223:3.0.25'
+    // GraalVM JavaScript, the engine of the JavaScript shell of the Console
+    // (JavaScriptShellTextArea). The code only talks to the polyglot API of
+    // graal-sdk (org.graalvm.polyglot); the engine itself, with the Truffle
+    // framework, the regular expression engine and ICU4J that it needs, is
+    // pulled in transitively and only used at runtime. 22.3.x is the last line
+    // that runs on Java 11 (23.x needs Java 17), on a standard JVM and
+    // without the GraalVM compiler. The two artifacts must always have the
+    // same version.
+    implementation 'org.graalvm.sdk:graal-sdk:22.3.5'
+    runtimeOnly 'org.graalvm.js:js:22.3.5'
     // Every sibling library declared above (rstaui, autocomplete,
     // languagesupport, spellchecker) declares rsyntaxtextarea 3.6.1 as its
     // own dependency, and runs unchanged on top of 3.6.3. "strictly" on this
@@ -257,19 +267,62 @@ def runtimeWorkingDirFiles = [
         'terajdbc4.jar'
 ]
 
+// The service files (META-INF/services/<interface>) of the dependencies, one
+// file for each interface, with the providers that every dependency lists for
+// it. Two jars can contribute to the same interface (the JavaScript engine and
+// its regular expression engine both register a language of the Truffle
+// framework this way), and a plain merge of the jars keeps only the file that
+// is met first: every other provider would silently be lost in runnableJar.
+// OTV has no service file of its own.
+def mergedServicesDir = layout.buildDirectory.dir('generated/merged-services')
+
+tasks.register('mergeServiceFiles') {
+    group = 'distribution'
+    description = 'Merges the META-INF/services files of the dependencies that have the same name.'
+    def runtimeJars = configurations.runtimeClasspath
+    inputs.files(runtimeJars)
+    outputs.dir(mergedServicesDir)
+    doLast {
+        def servicesPath = 'META-INF/services/'
+        // Interface -> providers, each one once, in the order of the classpath
+        def providers = new TreeMap<String, Set<String>>()
+        runtimeJars.files.findAll { it.isFile() }.each { File jar ->
+            new java.util.zip.ZipFile(jar).withCloseable { zip ->
+                Collections.list(zip.entries()).each { entry ->
+                    if (!entry.directory && entry.name.startsWith(servicesPath)
+                            && entry.name.length() > servicesPath.length()) {
+                        def lines = zip.getInputStream(entry).withReader('UTF-8') { it.readLines() }
+                        def found = providers.computeIfAbsent(entry.name.substring(servicesPath.length()),
+                                { new LinkedHashSet<String>() })
+                        lines.each { line ->
+                            // A comment starts with "#" and goes to the end of the line
+                            def provider = line.replaceFirst('#.*$', '').trim()
+                            if (!provider.isEmpty()) {
+                                found.add(provider)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        def outputDir = mergedServicesDir.get().asFile
+        outputDir.deleteDir()
+        providers.each { name, found ->
+            def file = new File(outputDir, servicesPath + name)
+            file.parentFile.mkdirs()
+            file.setText(found.join('\n') + '\n', 'UTF-8')
+        }
+    }
+}
+
 // Single, self-contained, double-click-runnable jar - every dependency
 // merged in, nothing else needed on the classpath. The Java equivalent of
 // Eclipse's old "Runnable JAR file" export with "Extract required libraries
 // into generated JAR". Kept side by side with installDist/the .bat scripts,
-// as an alternative rather than a replacement: a merge like this cannot
-// preserve a META-INF/services file that two different dependency jars each
-// contribute different content for (whichever copy is encountered first
-// wins, the rest are dropped). Worth knowing for the one service OTV really
-// looks up at runtime, javax.script.ScriptEngineFactory (Groovy's engine,
-// provided by groovy-jsr223): today no other dependency contributes a file
-// of that name, so nothing is lost - but a second JSR-223 engine added as a
-// dependency (e.g. rhino-engine) would silently replace or be replaced by
-// it in this jar and nowhere else.
+// as an alternative rather than a replacement. The service files are the one
+// thing that a plain merge cannot keep as they are (see mergeServiceFiles
+// above): the merged ones are put in first, and for every other file that two
+// jars have in common the first one wins and the rest are dropped.
 tasks.register('runnableJar', Jar) {
     group = 'distribution'
     description = 'Builds a single, self-contained, double-click-runnable jar with every dependency merged in.'
@@ -279,6 +332,7 @@ tasks.register('runnableJar', Jar) {
         attributes 'Main-Class': 'net.sourceforge.open_teradata_viewer.Main'
     }
     from(sourceSets.main.output)
+    from(tasks.named('mergeServiceFiles'))
     from(configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) })
     // Merged-in signatures from the original, separate dependency jars no
     // longer match the contents of this new one and fail verification.

@@ -41,8 +41,9 @@ import net.sourceforge.open_teradata_viewer.i18n.LanguageManager;
 import net.sourceforge.open_teradata_viewer.util.UIUtil;
 
 /**
- * A dockable window that acts as a console. It is docked at the bottom of the
- * main window unless the user moves it.
+ * A dockable window that acts as a console, with a shell of the operating
+ * system and a JavaScript shell. It is docked at the bottom of the main window
+ * unless the user moves it.
  *
  * @author D. Campione
  */
@@ -58,6 +59,7 @@ public class ConsoleWindow extends DockableWindow implements PropertyChangeListe
     private final CardLayout cards;
     private final JPanel mainPanel;
     private final SystemShellTextArea shellTextArea;
+    private final JavaScriptShellTextArea jsTextArea;
 
     private final JToolBar toolbar;
     private final JLabel shellLabel;
@@ -88,6 +90,11 @@ public class ConsoleWindow extends DockableWindow implements PropertyChangeListe
         JScrollPane sp = new JScrollPane(shellTextArea);
         UIUtil.removeTabbedPaneFocusTraversalKeyBindings(sp);
         mainPanel.add(sp, "System");
+
+        jsTextArea = new JavaScriptShellTextArea();
+        sp = new JScrollPane(jsTextArea);
+        UIUtil.removeTabbedPaneFocusTraversalKeyBindings(sp);
+        mainPanel.add(sp, "JavaScript");
 
         // Create a "toolbar" for the shells
         toolbar = new JToolBar();
@@ -123,12 +130,14 @@ public class ConsoleWindow extends DockableWindow implements PropertyChangeListe
      */
     private void addShellNames() {
         shellCombo.addItem(ConsoleTextArea.getString("console.shell_system"));
+        shellCombo.addItem(ConsoleTextArea.getString("console.shell_javascript"));
     }
 
     /**
      * Clears any text from all consoles.
      */
     public void clearConsoles() {
+        jsTextArea.clear();
         shellTextArea.clear();
     }
 
@@ -184,6 +193,9 @@ public class ConsoleWindow extends DockableWindow implements PropertyChangeListe
                 if (index == 0) {
                     setPrimaryComponent(shellTextArea);
                     cards.show(mainPanel, "System");
+                } else if (index == 1) {
+                    setPrimaryComponent(jsTextArea);
+                    cards.show(mainPanel, "JavaScript");
                 }
             }
         }

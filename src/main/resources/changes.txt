@@ -1,4 +1,4 @@
-0.4b (13/12/2026)
+0.4b (14/12/2026)
     - The log of the application, previously called console, is now a docked
       window. It has a title bar with its name and a button that minimizes it
       to a button at the edge of the window, and a tab along the bottom edge
@@ -43,23 +43,35 @@
     - Fixed a typo in the German name of the "Show description window"
       command.
     - Added the Console, a docked window next to the log that is hidden until
-      it is shown with View > Docked windows > Console. It has a shell to run
-      commands of the operating system without leaving the application: they
-      are typed after a prompt that shows the current directory, and are run
-      in that directory by the system shell (/bin/sh, or cmd.exe on Windows).
-      What they write is shown in the colors of the Look and Feel in use, one
-      for the normal output and another one for the errors, and what is typed
-      is highlighted like a shell script with the colors of the editor. The
-      Stop button of its toolbar stops the command that is running and the
-      programs that it started. Some commands are part of the Console: cd
-      (also with "-" and "~", and with a drive letter on Windows), pwd, clear
-      and cls, edit and open, that open a file in the editor, and $list, that
-      lists them. The Tab key completes the name of a file or a directory, or
-      lists the possible ones, and the up and down arrow keys recall the
-      commands typed before. The right mouse button on its text opens a menu
-      with the commands Copy All and Clear All. Like the log, the Console can
-      be moved, minimized or shown in a window of its own, and it comes back
-      as it was left.
+      it is shown with View > Docked windows > Console. It has two shells,
+      chosen with the list of its toolbar: a system shell, to run commands of
+      the operating system without leaving the application, and a JavaScript
+      shell, to run JavaScript code with the GraalVM engine. In the system
+      shell the commands are typed after a prompt that shows the current
+      directory, and are run in that directory by the system shell (/bin/sh,
+      or cmd.exe on Windows). What they write is shown in the colors of the
+      Look and Feel in use, one for the normal output and another one for the
+      errors, and what is typed is highlighted like a shell script with the
+      colors of the editor. The Stop button of its toolbar stops the command
+      that is running in the system shell and the programs that it started.
+      Some commands are part of the Console: cd (also with "-" and "~", and
+      with a drive letter on Windows), pwd, clear and cls, edit and open, that
+      open a file in the editor, and $list, that lists them. The Tab key
+      completes the name of a file or a directory, or lists the possible ones,
+      and the up and down arrow keys recall the commands typed before. In the
+      JavaScript shell, whose prompt is js>, what is typed is highlighted as
+      JavaScript and evaluated when Enter is pressed: the value of the
+      expression is shown after it, and what the script writes with
+      console.log or print and the errors that it causes are shown in their
+      own colors. The variable app is the main window of the application and
+      the variable textArea is the editor in use, so that for example
+      textArea.getText() gives the text of the document; both are set again
+      before every command, any other variable is kept until the application
+      is closed, and any Java class can be used with Java.type(). The right
+      mouse button on the text of a shell opens a menu with the commands Copy
+      All and Clear All; the latter removes the text, not the variables of the
+      JavaScript shell. Like the log, the Console can be moved, minimized or
+      shown in a window of its own, and it comes back as it was left.
 
 0.4a (02/12/2026)
     - Added Hungarian (hu) language support to the UI internationalization.
