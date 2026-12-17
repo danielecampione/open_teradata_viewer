@@ -139,6 +139,19 @@ dependencies {
     // same version.
     implementation 'org.graalvm.sdk:graal-sdk:22.3.5'
     runtimeOnly 'org.graalvm.js:js:22.3.5'
+    // JRuby, the engine of the Ruby shell of the Console (RubyShellTextArea).
+    // The code only talks to the standard scripting API (javax.script), so the
+    // two artifacts are used at runtime only: jruby-core is a single jar that
+    // has everything the interpreter needs inside and declares no dependency,
+    // jruby-stdlib has the standard library of Ruby. 9.4.x (Ruby 3.1) is the
+    // last line that runs on Java 11, JRuby 10 needs Java 21. The two
+    // artifacts must always have the same version, and the Ruby version that
+    // the shell tells in its usage note (RubyShellTextArea.RUBY_VERSION) has to
+    // follow them. jruby-core carries its own copy of joda-time (2.12.7)
+    // too: whichever of the two copies is met first on the classpath, both
+    // OTV and JRuby work (checked in both orders, with 2.10.1).
+    runtimeOnly 'org.jruby:jruby-core:9.4.16.1'
+    runtimeOnly 'org.jruby:jruby-stdlib:9.4.16.1'
     // Every sibling library declared above (rstaui, autocomplete,
     // languagesupport, spellchecker) declares rsyntaxtextarea 3.6.1 as its
     // own dependency, and runs unchanged on top of 3.6.3. "strictly" on this
@@ -271,8 +284,9 @@ def runtimeWorkingDirFiles = [
 // file for each interface, with the providers that every dependency lists for
 // it. Two jars can contribute to the same interface (the JavaScript engine and
 // its regular expression engine both register a language of the Truffle
-// framework this way), and a plain merge of the jars keeps only the file that
-// is met first: every other provider would silently be lost in runnableJar.
+// framework this way, and so do Groovy and JRuby with the engines they offer to
+// javax.script), and a plain merge of the jars keeps only the file that is met
+// first: every other provider would silently be lost in runnableJar.
 // OTV has no service file of its own.
 def mergedServicesDir = layout.buildDirectory.dir('generated/merged-services')
 

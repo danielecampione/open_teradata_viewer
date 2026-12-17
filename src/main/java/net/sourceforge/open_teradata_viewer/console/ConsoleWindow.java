@@ -42,8 +42,8 @@ import net.sourceforge.open_teradata_viewer.util.UIUtil;
 
 /**
  * A dockable window that acts as a console, with a shell of the operating
- * system and a JavaScript shell. It is docked at the bottom of the main window
- * unless the user moves it.
+ * system, a JavaScript shell and a Ruby shell. It is docked at the bottom of
+ * the main window unless the user moves it.
  *
  * @author D. Campione
  */
@@ -60,6 +60,7 @@ public class ConsoleWindow extends DockableWindow implements PropertyChangeListe
     private final JPanel mainPanel;
     private final SystemShellTextArea shellTextArea;
     private final JavaScriptShellTextArea jsTextArea;
+    private final RubyShellTextArea rubyTextArea;
 
     private final JToolBar toolbar;
     private final JLabel shellLabel;
@@ -96,6 +97,11 @@ public class ConsoleWindow extends DockableWindow implements PropertyChangeListe
         UIUtil.removeTabbedPaneFocusTraversalKeyBindings(sp);
         mainPanel.add(sp, "JavaScript");
 
+        rubyTextArea = new RubyShellTextArea();
+        sp = new JScrollPane(rubyTextArea);
+        UIUtil.removeTabbedPaneFocusTraversalKeyBindings(sp);
+        mainPanel.add(sp, "Ruby");
+
         // Create a "toolbar" for the shells
         toolbar = new JToolBar();
         toolbar.setFloatable(false);
@@ -131,12 +137,14 @@ public class ConsoleWindow extends DockableWindow implements PropertyChangeListe
     private void addShellNames() {
         shellCombo.addItem(ConsoleTextArea.getString("console.shell_system"));
         shellCombo.addItem(ConsoleTextArea.getString("console.shell_javascript"));
+        shellCombo.addItem(ConsoleTextArea.getString("console.shell_ruby"));
     }
 
     /**
      * Clears any text from all consoles.
      */
     public void clearConsoles() {
+        rubyTextArea.clear();
         jsTextArea.clear();
         shellTextArea.clear();
     }
@@ -196,6 +204,9 @@ public class ConsoleWindow extends DockableWindow implements PropertyChangeListe
                 } else if (index == 1) {
                     setPrimaryComponent(jsTextArea);
                     cards.show(mainPanel, "JavaScript");
+                } else if (index == 2) {
+                    setPrimaryComponent(rubyTextArea);
+                    cards.show(mainPanel, "Ruby");
                 }
             }
         }
