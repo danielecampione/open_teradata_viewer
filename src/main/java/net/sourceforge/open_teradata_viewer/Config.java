@@ -70,7 +70,7 @@ public final class Config {
     private static final Logger logger = Logger.getInstance();
     private static final CredentialManager credentialManager = CredentialManager.getInstance();
 
-    public static final String HOME_PAGE = "https://openteradata.sourceforge.net/";
+    public static final String HOME_PAGE = "https://danielecampione.github.io/open-teradata-viewer-site/";
     public static final String SOURCEFORGE_MIRROR = "https://sourceforge.net/projects/openteradata/";
 
     /** Home page of the project's official GitHub repository. */

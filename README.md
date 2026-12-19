@@ -1,7 +1,7 @@
 # Open Teradata Viewer
 Open Teradata Viewer is a database editor, suitable as front-end for your relational database. Used to easily query, update and administer your database, create reports and synchronize data. Written in Java and uses the features of JDBC to their fullest. Available for Windows, Linux, Solaris and Mac OS X as free, open source software distributed under the terms of the GNU General Public License.
 
-[Web site]
+[Web site][site-github]
 
 ## Features
 ### Cross database
@@ -45,4 +45,9 @@ Run macros and use code templates.
 ![Png](https://image.ibb.co/hL4Uwz/screenshot_05.png)
 
 
-[Web site]: http://openteradata.sourceforge.net/
+## Web sites
+- Primary: [GitHub Pages][site-github]
+- Legacy mirror: [SourceForge][site-sourceforge]
+
+[site-github]: https://danielecampione.github.io/open-teradata-viewer-site/
+[site-sourceforge]: https://openteradata.sourceforge.net/
